@@ -83,6 +83,7 @@ import {
   PayTermMaster,
   BankMaster,
   CurrencyMaster,
+  LocationMaster,
 } from "../../../Basic/components/index.js";
 import { useGetTermsandCondtionsQuery } from "../../../redux/uniformService/TermsAndContionService.js";
 import {
@@ -96,6 +97,7 @@ import {
   useUpdatePackingMutation,
 } from "../../../redux/uniformService/PackingService.js";
 import ReusableFormFooterNew from "../../../Basic/components/Reuseable/ReuseableFormFooterNew.jsx";
+import { useGetLocationMasterQuery } from "../../../redux/services/LocationMasterService.js";
 
 const PackingForm = ({
   onClose,
@@ -157,6 +159,7 @@ const PackingForm = ({
   const [deliveryId, setDeliveryId] = useState("");
   const [carriageTax, setCarriageTax] = useState("");
   const [carriageFinalAmt, setCarriageFinalAmt] = useState("");
+  const [locationId, setLocationId] = useState("");
 
   const [orderId, setOrderId] = useState("");
   const [jobCardId, setJobCardId] = useState("");
@@ -165,7 +168,7 @@ const PackingForm = ({
   const [pendingQty, setPendingQty] = useState("");
   const [alreadyPackedQty, setAlreadyPackedQty] = useState("");
   // const [isJobCard,setIsJobCard] = useState("")
-
+  const [storeId, setStoreId] = useState("");
   const dispatch = useDispatch();
   const qrRef = useRef(null);
   const customerRef = useRef(null);
@@ -179,7 +182,14 @@ const PackingForm = ({
     companyId,
     finYearId,
   };
-
+  const { data: locationData } = useGetLocationMasterQuery({
+    params: { branchId },
+  });
+  const storeOptions = locationData
+    ? locationData.data.filter(
+        (item) => parseInt(item.locationId) === parseInt(locationId),
+      )
+    : [];
   const { data: currencyList } = useGetCurrenciesQuery({ params });
 
   const {
@@ -269,6 +279,8 @@ const PackingForm = ({
       setCustomerId(
         data?.OrderEntry?.customerId ? data?.OrderEntry?.customerId : "",
       );
+      setStoreId(data?.storeId || "");
+      setLocationId(data?.Store ? data.Store.locationId : branchId);
 
       childRecord.current = data?.childRecord ? data?.childRecord : 0;
     },
@@ -384,6 +396,8 @@ const PackingForm = ({
     carriageTax,
     orderId,
     jobCardId,
+    storeId: parseInt(storeId),
+    locationId: parseInt(locationId),
   };
 
   const handleSubmitCustom = async (callback, data, text, nextProcess) => {
@@ -594,6 +608,8 @@ const PackingForm = ({
     const checks = [
       { condition: !data.orderId, title: "Order No is required!" },
       { condition: !data.jobCardId, title: "Job Card is required!" },
+      { condition: !data.locationId, title: "Branch is required!" },
+      { condition: !data.storeId, title: "Location is required!" },
     ];
 
     const failed = checks.find((c) => c.condition);
@@ -1388,6 +1404,48 @@ const PackingForm = ({
                       />
                     </div>
                   )}
+                  <DropdownInput
+                    name="Branch"
+                    options={
+                      branchList
+                        ? dropDownListObject(
+                            id
+                              ? branchList?.data
+                              : branchList?.data?.filter((item) => item.active),
+                            "branchName",
+                            "id",
+                          )
+                        : []
+                    }
+                    value={locationId}
+                    setValue={(value) => {
+                      setLocationId(value);
+                      setStoreId("");
+                    }}
+                    required={true}
+                    readOnly={id}
+                    // autoFocus={true}
+                  />
+                  <DropdownWithModal
+                    name="Location"
+                    options={dropDownListObject(
+                      id
+                        ? storeOptions
+                        : storeOptions?.filter((item) => item?.active),
+                      "storeName",
+                      "id",
+                    )}
+                    value={storeId}
+                    setValue={setStoreId}
+                    required={true}
+                    readOnly={readOnly}
+                    className={`w-[150px]`}
+                    // disabled={childRecord.current > 0}
+                    addNewLabel="+ Add New Location"
+                    childComponent={LocationMaster}
+                    addNewModalWidth="w-[40%] h-[48%]"
+                    disabled={id}
+                  />
                 </div>
               </div>
             </div>

@@ -1599,6 +1599,7 @@ model Location {
   purchaseInwardReturns PurchaseInwardReturn[]
   purchaseCancels       PurchaseCancel[]
   jobCards              JobCard[]
+  packings              Packing[]
 }
 
 model PurchaseInwardReturn {
@@ -3216,6 +3217,9 @@ model Packing {
   orderType        String?
   finYear          FinYear?       @relation(fields: [finYearId], references: [id])
   finYearId        Int?
+  Store            Location?      @relation(fields: [storeId], references: [id])
+  storeId          Int?
+  locationId       Int?
   orderQty         Int?
   remarks          String?
   refNo            String?

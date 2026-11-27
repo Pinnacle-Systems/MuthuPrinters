@@ -52,8 +52,9 @@ async function getNextDocId(
     )}/PK/1`;
 
     if (lastObject) {
-      newDocId = `${branchObj.branchCode}${getYearShortCode(new Date())}/PK/${parseInt(lastObject.docId.split("/").at(-1)) + 1
-        }`;
+      newDocId = `${branchObj.branchCode}${getYearShortCode(new Date())}/PK/${
+        parseInt(lastObject.docId.split("/").at(-1)) + 1
+      }`;
     }
 
     return newDocId;
@@ -109,11 +110,13 @@ async function getNextDocId(
 
           return currentNo > maxNo ? current.docId : max;
         }, null);
-        newDocId = `${branchObj.branchCode}/${shortCode}/PK/${parseInt(maxDocId.split("/").at(-1)) + 1
-          }`;
+        newDocId = `${branchObj.branchCode}/${shortCode}/PK/${
+          parseInt(maxDocId.split("/").at(-1)) + 1
+        }`;
       } else {
-        newDocId = `${branchObj.branchCode}/${shortCode}/PK/${parseInt(lastObject.docId.split("/").at(-1)) + 1
-          }`;
+        newDocId = `${branchObj.branchCode}/${shortCode}/PK/${
+          parseInt(lastObject.docId.split("/").at(-1)) + 1
+        }`;
       }
     }
     return newDocId;
@@ -131,7 +134,7 @@ async function get(req) {
     searchOrderType,
     finYearId,
     searchCustomer,
-    serachJobCard
+    serachJobCard,
   } = req.query;
 
   let finYearDate = await getFinYearStartTimeEndTime(finYearId);
@@ -151,49 +154,46 @@ async function get(req) {
       branchId: branchId ? parseInt(branchId) : undefined,
       AND: finYearDate
         ? [
-          {
-            createdAt: {
-              gte: finYearDate.startTime,
+            {
+              createdAt: {
+                gte: finYearDate.startTime,
+              },
             },
-          },
-          {
-            createdAt: {
-              lte: finYearDate.endTime,
+            {
+              createdAt: {
+                lte: finYearDate.endTime,
+              },
             },
-          },
-        ]
+          ]
         : undefined,
       docId: Boolean(serachDocNo)
         ? {
-          contains: serachDocNo.toUpperCase(),
-        }
+            contains: serachDocNo.toUpperCase(),
+          }
         : undefined,
       OrderEntry: {
         docId: searchOrderType
           ? {
-            contains: searchOrderType.toUpperCase(),
-          }
+              contains: searchOrderType.toUpperCase(),
+            }
           : undefined,
       },
       OrderEntry: {
         customer: {
           name: searchCustomer
             ? {
-              contains: searchCustomer.toUpperCase(),
-            }
+                contains: searchCustomer.toUpperCase(),
+              }
             : undefined,
-        }
+        },
       },
       JobCard: {
         docId: serachJobCard
           ? {
-            contains: serachJobCard.toUpperCase(),
-          }
+              contains: serachJobCard.toUpperCase(),
+            }
           : undefined,
-      }
-
-
-
+      },
     },
     include: {
       PackingItems: {
@@ -203,18 +203,18 @@ async function get(req) {
               PackingSizeBreakup: {
                 include: {
                   PackingBreakup: true,
-                }
+                },
               },
-            }
-          }
-        }
+            },
+          },
+        },
       },
       OrderEntry: {
         include: {
-          customer: true
-        }
+          customer: true,
+        },
       },
-      JobCard: true
+      JobCard: true,
     },
     orderBy: {
       id: "desc",
@@ -325,29 +325,29 @@ async function getRefList(req) {
     const activeConfigs =
       hasApproval && module
         ? await prisma.approvalConfig.findMany({
-          where: {
-            moduleId: module.id,
-            branchId: parseInt(branchId),
-            active: true,
-          },
-          include: {
-            ConfigConditions: {
-              include: {
-                Field: true,
-                Operator: true,
-                CompareField: true,
+            where: {
+              moduleId: module.id,
+              branchId: parseInt(branchId),
+              active: true,
+            },
+            include: {
+              ConfigConditions: {
+                include: {
+                  Field: true,
+                  Operator: true,
+                  CompareField: true,
+                },
+              },
+              approvalLevels: {
+                include: {
+                  LevelUsers: true,
+                },
+                orderBy: {
+                  levelNo: "asc",
+                },
               },
             },
-            approvalLevels: {
-              include: {
-                LevelUsers: true,
-              },
-              orderBy: {
-                levelNo: "asc",
-              },
-            },
-          },
-        })
+          })
         : [];
 
     data = data.map((order) => {
@@ -442,21 +442,20 @@ async function getOne(id) {
                   PackingBreakup: true,
                   OrderSizeBreakup: {
                     include: {
-                      PackingSizeBreakup: true
-                    }
-                  }
-                }
+                      PackingSizeBreakup: true,
+                    },
+                  },
+                },
               },
-            }
-          }
-        }
+            },
+          },
+        },
       },
-      OrderEntry: true
+      OrderEntry: true,
     },
   });
 
   if (!data) return NoRecordFound("Purchase Inward");
-
 
   return {
     statusCode: 0,
@@ -469,13 +468,13 @@ async function getOne(id) {
           sizeBreakup: size.PackingSizeBreakup?.map((breakup) => ({
             ...breakup,
             packingBreakup: breakup.PackingBreakup || [],
-            alreadyPackingQty: breakup.OrderSizeBreakup?.PackingSizeBreakup
-              ?.filter((i) => i?.id !== breakup?.id)
-              ?.reduce((acc, size) => acc + (size.packingQty || 0), 0)
+            alreadyPackingQty:
+              breakup.OrderSizeBreakup?.PackingSizeBreakup?.filter(
+                (i) => i?.id !== breakup?.id,
+              )?.reduce((acc, size) => acc + (size.packingQty || 0), 0),
           })),
         })),
       })),
-
     },
   };
 }
@@ -515,78 +514,103 @@ async function create(body) {
     deliveryId,
     carriageTax,
     orderId,
-    jobCardId
+    jobCardId,
+    storeId,
+    locationId,
   } = await body;
   let finYearDate = await getFinYearStartTimeEndTime(finYearId);
 
-  const shortCode = finYearDate ? getYearShortCodeForFinYear(finYearDate?.startDateStartTime, finYearDate?.endDateEndTime,) : "";
+  const shortCode = finYearDate
+    ? getYearShortCodeForFinYear(
+        finYearDate?.startDateStartTime,
+        finYearDate?.endDateEndTime,
+      )
+    : "";
 
-  let newDocId = await getNextDocId(branchId, shortCode, finYearDate?.startDateStartTime, finYearDate?.endDateEndTime, draftSave,);
+  let newDocId = await getNextDocId(
+    branchId,
+    shortCode,
+    finYearDate?.startDateStartTime,
+    finYearDate?.endDateEndTime,
+    draftSave,
+  );
 
   let data;
 
+  const parsedOrderItems =
+    typeof orderItems === "string" ? JSON.parse(orderItems) : orderItems;
 
-  const parsedOrderItems = typeof orderItems === "string" ? JSON.parse(orderItems) : orderItems;
+  const packingItems =
+    parsedOrderItems?.length > 0
+      ? parsedOrderItems.map((item) => ({
+          styleItemId: item?.styleItemId ? parseInt(item.styleItemId) : null,
+          itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
+          itemSubGroupId: item?.itemSubGroupId
+            ? parseInt(item?.itemSubGroupId)
+            : null,
+          labelWidth: item?.labelWidth ?? "",
+          trackingType: item?.trackingType,
+          price: item?.price ? parseFloat(item.price) : null,
+          amount: item?.amount ? parseFloat(item.amount) : null,
+          dozen: item?.dozen ? parseFloat(item.dozen) : null,
+          taxPercent:
+            item?.taxPercent && !isNaN(Number(item.taxPercent))
+              ? parseFloat(item.taxPercent)
+              : null,
+          discountType: item?.discountType || null,
+          discountValue:
+            item?.discountValue && !isNaN(Number(item.discountValue))
+              ? parseFloat(item.discountValue)
+              : null,
 
-  console.log(parsedOrderItems, "parsedOrderItems")
-  const packingItems = parsedOrderItems?.length > 0
-    ? parsedOrderItems.map((item) => ({
-      styleItemId: item?.styleItemId ? parseInt(item.styleItemId) : null,
-      itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
-      itemSubGroupId: item?.itemSubGroupId
-        ? parseInt(item?.itemSubGroupId)
-        : null,
-      labelWidth: item?.labelWidth ?? "",
-      trackingType: item?.trackingType,
-      price: item?.price ? parseFloat(item.price) : null,
-      amount: item?.amount ? parseFloat(item.amount) : null,
-      dozen: item?.dozen ? parseFloat(item.dozen) : null,
-      taxPercent:
-        item?.taxPercent && !isNaN(Number(item.taxPercent))
-          ? parseFloat(item.taxPercent)
-          : null,
-      discountType: item?.discountType || null,
-      discountValue:
-        item?.discountValue && !isNaN(Number(item.discountValue))
-          ? parseFloat(item.discountValue)
-          : null,
+          uomId: item?.uomId ? parseInt(item.uomId) : null,
+          hsnId: item?.hsnId ? parseInt(item.hsnId) : null,
+          orderQty: item?.orderQty ? parseInt(item.orderQty) : null,
 
-      uomId: item?.uomId ? parseInt(item.uomId) : null,
-      hsnId: item?.hsnId ? parseInt(item.hsnId) : null,
-      orderQty: item?.orderQty ? parseInt(item.orderQty) : null,
-
-      PackingStyleBreakup:
-        item?.styleBreakup?.length > 0
-          ? {
-            create: item.styleBreakup.map((st) => ({
-              styleId: st.styleId ? parseInt(st.styleId) : null,
-              PackingSizeBreakup: st?.sizeBreakup?.length > 0
-                ? {
-                  create: st.sizeBreakup.map((s) => ({
-                    sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                    packingQty: s.packingQty ? parseInt(s.packingQty) : null,
-                    qty: s.qty ? parseInt(s.qty) : null,
-                    grossWeight: s.grossWeight ? String(s.grossWeight) : null,
-                    netWeight: s.netWeight ? String(s.netWeight) : null,
-                    dimensions: s.dimensions ?? "",
-                    orderSizeBreakupId: s.id ? parseInt(s.id) : null,
-                    PackingBreakup: s?.packingBreakup?.length > 0 ? {
-                      create: s.packingBreakup.map(b => ({
-                        packingUomId: b.packingUomId ? parseInt(b.packingUomId) : null,
-                        noOfunits: b.noOfunits ? String(b.noOfunits) : null,
-                        qty: b.qty ? String(b.qty) : null,
-                      }))
-                    } : undefined
-                  }))
-                } : undefined
-            })),
-          }
-          : undefined,
-    }))
-    : [];
-
-
-
+          PackingStyleBreakup:
+            item?.styleBreakup?.length > 0
+              ? {
+                  create: item.styleBreakup.map((st) => ({
+                    styleId: st.styleId ? parseInt(st.styleId) : null,
+                    PackingSizeBreakup:
+                      st?.sizeBreakup?.length > 0
+                        ? {
+                            create: st.sizeBreakup.map((s) => ({
+                              sizeId: s.sizeId ? parseInt(s.sizeId) : null,
+                              packingQty: s.packingQty
+                                ? parseInt(s.packingQty)
+                                : null,
+                              qty: s.qty ? parseInt(s.qty) : null,
+                              grossWeight: s.grossWeight
+                                ? String(s.grossWeight)
+                                : null,
+                              netWeight: s.netWeight
+                                ? String(s.netWeight)
+                                : null,
+                              dimensions: s.dimensions ?? "",
+                              orderSizeBreakupId: s.id ? parseInt(s.id) : null,
+                              PackingBreakup:
+                                s?.packingBreakup?.length > 0
+                                  ? {
+                                      create: s.packingBreakup.map((b) => ({
+                                        packingUomId: b.packingUomId
+                                          ? parseInt(b.packingUomId)
+                                          : null,
+                                        noOfunits: b.noOfunits
+                                          ? String(b.noOfunits)
+                                          : null,
+                                        qty: b.qty ? String(b.qty) : null,
+                                      })),
+                                    }
+                                  : undefined,
+                            })),
+                          }
+                        : undefined,
+                  })),
+                }
+              : undefined,
+        }))
+      : [];
 
   const validTo = moment(docDate).add(validDays, "days").endOf("day").toDate();
 
@@ -597,6 +621,7 @@ async function create(body) {
         branchId: branchId ? parseInt(branchId) : null,
         jobCardId: jobCardId ? parseInt(jobCardId) : null,
         orderId: orderId ? parseInt(orderId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         createdById: userId ? parseInt(userId) : null,
         inOrOut: "In",
         processName: "Packing",
@@ -634,8 +659,6 @@ async function create(body) {
     });
   }
 
-  console.log(stockEntries, "stockEntries")
-
   await prisma.$transaction(async (tx) => {
     data = await tx.Packing.create({
       data: {
@@ -646,30 +669,27 @@ async function create(body) {
 
         createdById: parseInt(userId),
         branchId: branchId ? parseInt(branchId) : null,
-
+        locationId: locationId ? parseInt(locationId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
 
         PackingItems:
           packingItems.length > 0
             ? {
-              create: packingItems,
-            }
+                create: packingItems,
+              }
             : undefined,
-
       },
     });
 
-
-
     if (stockEntries.length > 0) {
-      const stockEntriesWithPackingId = stockEntries.map(entry => ({
+      const stockEntriesWithPackingId = stockEntries.map((entry) => ({
         ...entry,
         packingId: data.id,
       }));
       await tx.Stock.createMany({
-        data: stockEntriesWithPackingId
+        data: stockEntriesWithPackingId,
       });
     }
-
   });
   return { statusCode: 0, data };
 }
@@ -680,22 +700,20 @@ async function update(id, body, files) {
     attachments,
 
     orderItems,
-
   } = await body;
-
-
 
   const parseAttachments = JSON.parse(attachments || "[]");
   const incomingIds = parseAttachments
     ?.filter((i) => i.id)
     .map((i) => parseInt(i.id));
 
-  const parsedItems = typeof orderItems === "string" ? JSON.parse(orderItems || "[]") : (orderItems || []);
+  const parsedItems =
+    typeof orderItems === "string"
+      ? JSON.parse(orderItems || "[]")
+      : orderItems || [];
   const incomingItemIds = parsedItems
     ?.filter((i) => i.id)
     .map((i) => parseInt(i.id));
-
-
 
   let data;
 
@@ -709,10 +727,9 @@ async function update(id, body, files) {
   });
   if (!dataFound) return NoRecordFound("Packing");
 
-  const removedItemIds = dataFound.PackingItems
-    .filter((item) => !incomingItemIds.includes(item.id))
-    .map((item) => item.id);
-
+  const removedItemIds = dataFound.PackingItems.filter(
+    (item) => !incomingItemIds.includes(item.id),
+  ).map((item) => item.id);
 
   let stockEntries = [];
   if (parsedItems && parsedItems.length > 0) {
@@ -721,6 +738,7 @@ async function update(id, body, files) {
         branchId: dataFound.branchId,
         jobCardId: dataFound.jobCardId,
         orderId: dataFound.orderId,
+        storeId: dataFound.storeId,
         createdById: userId ? parseInt(userId) : dataFound.createdById,
         inOrOut: "In",
         processName: "Packing",
@@ -758,9 +776,7 @@ async function update(id, body, files) {
     });
   }
 
-
   await prisma.$transaction(async (tx) => {
-
     data = await tx.packing.update({
       where: {
         id: parseInt(id),
@@ -775,9 +791,15 @@ async function update(id, body, files) {
             .map((item) => ({
               where: { id: parseInt(item.id) },
               data: {
-                styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
-                itemGroupId: item.itemGroupId ? parseInt(item.itemGroupId) : null,
-                itemSubGroupId: item?.itemSubGroupId ? parseInt(item?.itemSubGroupId) : null,
+                styleItemId: item.styleItemId
+                  ? parseInt(item.styleItemId)
+                  : null,
+                itemGroupId: item.itemGroupId
+                  ? parseInt(item.itemGroupId)
+                  : null,
+                itemSubGroupId: item?.itemSubGroupId
+                  ? parseInt(item?.itemSubGroupId)
+                  : null,
                 labelWidth: item?.labelWidth ?? "",
                 trackingType: item.trackingType,
                 price: item?.price ? parseFloat(item.price) : null,
@@ -787,29 +809,51 @@ async function update(id, body, files) {
                 gsmId: item.gsmId ? parseInt(item.gsmId) : null,
                 PackingStyleBreakup: {
                   deleteMany: {},
-                  create: item?.styleBreakup?.length > 0
-                    ? item.styleBreakup.map((st) => ({
-                      styleId: st.styleId ? parseInt(st.styleId) : null,
-                      PackingSizeBreakup: st?.sizeBreakup?.length > 0
-                        ? {
-                          create: st.sizeBreakup.map((s) => ({
-                            sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                            packingQty: s.packingQty ? parseInt(s.packingQty) : null,
-                            qty: s.qty ? parseInt(s.qty) : null,
-                            grossWeight: s.grossWeight ? String(s.grossWeight) : null,
-                            netWeight: s.netWeight ? String(s.netWeight) : null,
-                            dimensions: s.dimensions ?? "",
-                            PackingBreakup: s?.packingBreakup?.length > 0 ? {
-                              create: s.packingBreakup.map(b => ({
-                                packingUomId: b.packingUomId ? parseInt(b.packingUomId) : null,
-                                noOfunits: b.noOfunits ? String(b.noOfunits) : null,
-                                qty: b.qty ? String(b.qty) : null,
-                              }))
-                            } : undefined
-                          }))
-                        } : undefined
-                    }))
-                    : []
+                  create:
+                    item?.styleBreakup?.length > 0
+                      ? item.styleBreakup.map((st) => ({
+                          styleId: st.styleId ? parseInt(st.styleId) : null,
+                          PackingSizeBreakup:
+                            st?.sizeBreakup?.length > 0
+                              ? {
+                                  create: st.sizeBreakup.map((s) => ({
+                                    sizeId: s.sizeId
+                                      ? parseInt(s.sizeId)
+                                      : null,
+                                    packingQty: s.packingQty
+                                      ? parseInt(s.packingQty)
+                                      : null,
+                                    qty: s.qty ? parseInt(s.qty) : null,
+                                    grossWeight: s.grossWeight
+                                      ? String(s.grossWeight)
+                                      : null,
+                                    netWeight: s.netWeight
+                                      ? String(s.netWeight)
+                                      : null,
+                                    dimensions: s.dimensions ?? "",
+                                    PackingBreakup:
+                                      s?.packingBreakup?.length > 0
+                                        ? {
+                                            create: s.packingBreakup.map(
+                                              (b) => ({
+                                                packingUomId: b.packingUomId
+                                                  ? parseInt(b.packingUomId)
+                                                  : null,
+                                                noOfunits: b.noOfunits
+                                                  ? String(b.noOfunits)
+                                                  : null,
+                                                qty: b.qty
+                                                  ? String(b.qty)
+                                                  : null,
+                                              }),
+                                            ),
+                                          }
+                                        : undefined,
+                                  })),
+                                }
+                              : undefined,
+                        }))
+                      : [],
                 },
               },
             })),
@@ -819,7 +863,9 @@ async function update(id, body, files) {
             .map((item) => ({
               styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
               itemGroupId: item.itemGroupId ? parseInt(item.itemGroupId) : null,
-              itemSubGroupId: item?.itemSubGroupId ? parseInt(item?.itemSubGroupId) : null,
+              itemSubGroupId: item?.itemSubGroupId
+                ? parseInt(item?.itemSubGroupId)
+                : null,
               labelWidth: item?.labelWidth ?? "",
               trackingType: item.trackingType,
               price: item?.price ? parseFloat(item.price) : null,
@@ -830,52 +876,67 @@ async function update(id, body, files) {
               PackingStyleBreakup:
                 item?.styleBreakup?.length > 0
                   ? {
-                    create: item.styleBreakup.map((st) => ({
-                      styleId: st.styleId ? parseInt(st.styleId) : null,
-                      PackingSizeBreakup: st?.sizeBreakup?.length > 0
-                        ? {
-                          create: st.sizeBreakup.map((s) => ({
-                            sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                            packingQty: s.packingQty ? parseInt(s.packingQty) : null,
-                            qty: s.qty ? parseInt(s.qty) : null,
-                            grossWeight: s.grossWeight ? String(s.grossWeight) : null,
-                            netWeight: s.netWeight ? String(s.netWeight) : null,
-                            dimensions: s.dimensions ?? "",
-                            orderSizeBreakupId: s.id ? parseInt(s.id) : null,
-                            PackingBreakup: s?.packingBreakup?.length > 0 ? {
-                              create: s.packingBreakup.map(b => ({
-                                packingUomId: b.packingUomId ? parseInt(b.packingUomId) : null,
-                                noOfunits: b.noOfunits ? String(b.noOfunits) : null,
-                                qty: b.qty ? String(b.qty) : null,
-                              }))
-                            } : undefined
-                          }))
-                        } : undefined
-                    })),
-                  }
+                      create: item.styleBreakup.map((st) => ({
+                        styleId: st.styleId ? parseInt(st.styleId) : null,
+                        PackingSizeBreakup:
+                          st?.sizeBreakup?.length > 0
+                            ? {
+                                create: st.sizeBreakup.map((s) => ({
+                                  sizeId: s.sizeId ? parseInt(s.sizeId) : null,
+                                  packingQty: s.packingQty
+                                    ? parseInt(s.packingQty)
+                                    : null,
+                                  qty: s.qty ? parseInt(s.qty) : null,
+                                  grossWeight: s.grossWeight
+                                    ? String(s.grossWeight)
+                                    : null,
+                                  netWeight: s.netWeight
+                                    ? String(s.netWeight)
+                                    : null,
+                                  dimensions: s.dimensions ?? "",
+                                  orderSizeBreakupId: s.id
+                                    ? parseInt(s.id)
+                                    : null,
+                                  PackingBreakup:
+                                    s?.packingBreakup?.length > 0
+                                      ? {
+                                          create: s.packingBreakup.map((b) => ({
+                                            packingUomId: b.packingUomId
+                                              ? parseInt(b.packingUomId)
+                                              : null,
+                                            noOfunits: b.noOfunits
+                                              ? String(b.noOfunits)
+                                              : null,
+                                            qty: b.qty ? String(b.qty) : null,
+                                          })),
+                                        }
+                                      : undefined,
+                                })),
+                              }
+                            : undefined,
+                      })),
+                    }
                   : undefined,
             })),
         },
-
       },
     });
 
     await tx.Stock.deleteMany({
       where: {
         packingId: parseInt(id),
-      }
+      },
     });
 
     if (stockEntries.length > 0) {
-      const stockEntriesWithPackingId = stockEntries.map(entry => ({
+      const stockEntriesWithPackingId = stockEntries.map((entry) => ({
         ...entry,
         packingId: data.id,
       }));
       await tx.Stock.createMany({
-        data: stockEntriesWithPackingId
+        data: stockEntriesWithPackingId,
       });
     }
-
   });
 
   return { statusCode: 0, data };
@@ -899,6 +960,5 @@ async function remove(id) {
 
   return { statusCode: 0, data };
 }
-
 
 export { get, getOne, create, update, remove, getRefList, geOrderItemsList };
