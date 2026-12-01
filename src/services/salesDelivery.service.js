@@ -52,11 +52,13 @@ async function getNextDocId(branchId, shortCode, startTime, endTime, saveType) {
         return currentNo > maxNo ? current.docId : max;
       }, null);
 
-      newDocId = `${branchObj.branchCode}/${shortCode}/SD/${parseInt(maxDocId.split("/").at(-1)) + 1
-        }`;
+      newDocId = `${branchObj.branchCode}/${shortCode}/SD/${
+        parseInt(maxDocId.split("/").at(-1)) + 1
+      }`;
     } else {
-      newDocId = `${branchObj.branchCode}/${shortCode}/SD/${parseInt(lastObject.docId.split("/").at(-1)) + 1
-        }`;
+      newDocId = `${branchObj.branchCode}/${shortCode}/SD/${
+        parseInt(lastObject.docId.split("/").at(-1)) + 1
+      }`;
     }
   }
 
@@ -77,7 +79,7 @@ async function get(req) {
     searchDocDate,
     searchCustomer,
     finYearId,
-    searchOrderNo
+    searchOrderNo,
   } = req.query;
 
   let finYearDate = await getFinYearStartTimeEndTime(finYearId);
@@ -99,19 +101,25 @@ async function get(req) {
 
       AND: finYearDate
         ? [
-          { createdAt: { gte: finYearDate.startTime } },
-          { createdAt: { lte: finYearDate.endTime } },
-        ]
+            { createdAt: { gte: finYearDate.startTime } },
+            { createdAt: { lte: finYearDate.endTime } },
+          ]
         : undefined,
 
-      docId: Boolean(searchDocNo) ? { contains: searchDocNo.trim().toUpperCase() } : undefined,
+      docId: Boolean(searchDocNo)
+        ? { contains: searchDocNo.trim().toUpperCase() }
+        : undefined,
 
       Customer: {
-        name: searchCustomer ? { contains: searchCustomer.trim().toUpperCase() } : undefined,
+        name: searchCustomer
+          ? { contains: searchCustomer.trim().toUpperCase() }
+          : undefined,
       },
 
       SalesOrder: {
-        docId: Boolean(searchOrderNo) ? { contains: searchOrderNo.trim().toUpperCase() } : undefined,
+        docId: Boolean(searchOrderNo)
+          ? { contains: searchOrderNo.trim().toUpperCase() }
+          : undefined,
       },
     },
 
@@ -167,9 +175,9 @@ async function get(req) {
       _count: {
         select: {
           SalesReturn: true,
-          SalesBillEntry: true
-        }
-      }
+          SalesBillEntry: true,
+        },
+      },
     },
 
     orderBy: {
@@ -197,7 +205,7 @@ async function get(req) {
     data: data?.map((i) => {
       return {
         ...i,
-        childRecord: childRecordCount(i._count) || null
+        childRecord: childRecordCount(i._count) || null,
       };
     }),
     nextDocId: newDocId,
@@ -219,8 +227,8 @@ async function getOne(id) {
       Customer: true,
       _count: {
         select: {
-          SalesReturn: true
-        }
+          SalesReturn: true,
+        },
       },
       Branch: true,
 
@@ -234,7 +242,6 @@ async function getOne(id) {
 
       salesDeliveryItems: {
         include: {
-
           StyleItem: true,
           Uom: true,
           Hsn: true,
@@ -244,13 +251,12 @@ async function getOne(id) {
                 include: {
                   SaleOrderSizeBreakup: {
                     include: {
-                      SalesSizeBreakup: true
+                      SalesSizeBreakup: true,
                     },
                   },
                   SalesReturnSizeBreakup: true,
-                  SaleBillEntrySizeBreakup: true
-
-                }
+                  SaleBillEntrySizeBreakup: true,
+                },
               },
             },
           },
@@ -259,9 +265,9 @@ async function getOne(id) {
       _count: {
         select: {
           SalesReturn: true,
-          SalesBillEntry: true
-        }
-      }
+          SalesBillEntry: true,
+        },
+      },
     },
   });
 
@@ -276,23 +282,43 @@ async function getOne(id) {
       childRecord: childRecordCount(data._count) || null,
       salesDeliveryItems: data.salesDeliveryItems.map((item) => ({
         ...item,
-        deliveryQty: item.SalesStyleBreakup.reduce((acc, size) => acc + size.SalesSizeBreakup.reduce((acc1, size1) => acc1 + size1.deliveryQty, 0), 0),
-        orderQty: item.SalesStyleBreakup.reduce((acc, size) => acc + size.SalesSizeBreakup.reduce((acc1, size1) => acc1 + size1.qty, 0), 0),
+        deliveryQty: item.SalesStyleBreakup.reduce(
+          (acc, size) =>
+            acc +
+            size.SalesSizeBreakup.reduce(
+              (acc1, size1) => acc1 + size1.deliveryQty,
+              0,
+            ),
+          0,
+        ),
+        orderQty: item.SalesStyleBreakup.reduce(
+          (acc, size) =>
+            acc +
+            size.SalesSizeBreakup.reduce((acc1, size1) => acc1 + size1.qty, 0),
+          0,
+        ),
         styleBreakup: item.SalesStyleBreakup.map((size) => ({
           ...size,
           sizeBreakup: size.SalesSizeBreakup?.map((breakup) => ({
             ...breakup,
-            alreadyDeliveryQty: breakup.SaleOrderSizeBreakup?.SalesSizeBreakup
-              ?.filter((i) => i?.id !== breakup?.id)
-              ?.reduce((acc, size) => acc + parseInt(size.deliveryQty || 0), 0),
-            alreadyReturnQty: breakup.SalesReturnSizeBreakup
-              ?.reduce((acc, size) => acc + parseInt(size.returnQty || 0), 0),
-            alreadyBilledQty: breakup.SaleBillEntrySizeBreakup
-              ?.reduce((acc, size) => acc + parseInt(size.billQty || 0), 0),
+            alreadyDeliveryQty:
+              breakup.SaleOrderSizeBreakup?.SalesSizeBreakup?.filter(
+                (i) => i?.id !== breakup?.id,
+              )?.reduce(
+                (acc, size) => acc + parseInt(size.deliveryQty || 0),
+                0,
+              ),
+            alreadyReturnQty: breakup.SalesReturnSizeBreakup?.reduce(
+              (acc, size) => acc + parseInt(size.returnQty || 0),
+              0,
+            ),
+            alreadyBilledQty: breakup.SaleBillEntrySizeBreakup?.reduce(
+              (acc, size) => acc + parseInt(size.billQty || 0),
+              0,
+            ),
           })),
         })),
       })),
-
     },
   };
 }
@@ -337,21 +363,27 @@ async function create(body) {
     carriageTax,
     netAmout,
     deliveryTo,
-    dispatchThrough
+    dispatchThrough,
+    storeId,
+    locationId,
   } = body;
 
   let finYearDate = await getFinYearStartTimeEndTime(finYearId);
 
   const shortCode = finYearDate
     ? getYearShortCodeForFinYear(
-      finYearDate.startDateStartTime,
-      finYearDate.endDateEndTime,
-    )
+        finYearDate.startDateStartTime,
+        finYearDate.endDateEndTime,
+      )
     : "";
 
-  const newDocId = await getNextDocId(branchId, shortCode, finYearDate?.startDateStartTime, finYearDate?.endDateEndTime, draftSave);
-
-
+  const newDocId = await getNextDocId(
+    branchId,
+    shortCode,
+    finYearDate?.startDateStartTime,
+    finYearDate?.endDateEndTime,
+    draftSave,
+  );
 
   let stockEntries = [];
   if (salesDeliveryItems && salesDeliveryItems.length > 0) {
@@ -366,6 +398,7 @@ async function create(body) {
         itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
         uomId: item?.uomId ? parseInt(item.uomId) : null,
         hsnId: item?.hsnId ? parseInt(item.hsnId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
       };
 
       if (item?.styleBreakup?.length > 0) {
@@ -376,21 +409,30 @@ async function create(body) {
                 ...baseStock,
                 styleId: st.styleId ? parseInt(st.styleId) : null,
                 sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                qty: s?.deliveryQty ? parseFloat(s.deliveryQty) : null,
+                qty:
+                  s?.deliveryQty && !isNaN(parseFloat(s.deliveryQty))
+                    ? -Math.abs(parseFloat(s.deliveryQty))
+                    : null,
               });
             });
           } else {
             stockEntries.push({
               ...baseStock,
               styleId: st.styleId ? parseInt(st.styleId) : null,
-              qty: s?.deliveryQty ? parseFloat(s.deliveryQty) : null,
+              qty:
+                st?.deliveryQty && !isNaN(parseFloat(st.deliveryQty))
+                  ? -Math.abs(parseFloat(st.deliveryQty))
+                  : null,
             });
           }
         });
       } else {
         stockEntries.push({
           ...baseStock,
-          qty: s?.deliveryQty ? parseFloat(s.deliveryQty) : null,
+          qty:
+            item?.deliveryQty && !isNaN(parseFloat(item.deliveryQty))
+              ? -Math.abs(parseFloat(item.deliveryQty))
+              : null,
         });
       }
     });
@@ -407,7 +449,7 @@ async function create(body) {
         qty: 0,
       };
     }
-    requestedQuantities[key].qty += (entry.qty || 0);
+    requestedQuantities[key].qty += Math.abs(entry.qty || 0);
   }
 
   for (const key in requestedQuantities) {
@@ -416,6 +458,7 @@ async function create(body) {
       _sum: { qty: true },
       where: {
         branchId: branchId ? parseInt(branchId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         styleItemId: item.styleItemId,
         styleId: item.styleId,
         sizeId: item.sizeId,
@@ -426,6 +469,7 @@ async function create(body) {
       _sum: { qty: true },
       where: {
         branchId: branchId ? parseInt(branchId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         styleItemId: item.styleItemId,
         styleId: item.styleId,
         sizeId: item.sizeId,
@@ -433,17 +477,19 @@ async function create(body) {
       },
     });
     const inQty = inStockAgg._sum.qty || 0;
-    const outQty = outStockAgg._sum.qty || 0;
+    const outQty = Math.abs(outStockAgg._sum.qty || 0);
     const availableQty = inQty - outQty;
 
     if (item.qty > availableQty) {
-      return { statusCode: 1, message: "Insufficient stock for one or more items." };
+      return {
+        statusCode: 1,
+        message: "Insufficient stock for one or more items.",
+      };
     }
   }
 
-  let data
+  let data;
   await prisma.$transaction(async (tx) => {
-
     data = await tx.salesDelivery.create({
       data: {
         docId: newDocId,
@@ -464,25 +510,30 @@ async function create(body) {
         termsId: termsId ? parseInt(termsId) : null,
         discountType: discountType ? discountType : null,
         deliveryTaxType: deliveryTaxType ? deliveryTaxType : null,
-        deliveryTaxValue: deliveryTaxValue ? parseFloat(deliveryTaxValue) : null,
+        deliveryTaxValue: deliveryTaxValue
+          ? parseFloat(deliveryTaxValue)
+          : null,
         salesOrderId: salesOrderId ? parseInt(salesOrderId) : null,
-
+        locationId: locationId ? parseInt(locationId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         currencyId: currencyId ? parseInt(currencyId) : null,
         loadingId: loadingId ? parseInt(loadingId) : null,
         deliveryId: deliveryId ? parseInt(deliveryId) : null,
         weightInKg: weightInKg ? parseFloat(weightInKg) : null,
         carriageCharge: carriageCharge ? parseFloat(carriageCharge) : null,
-        conversionType: conversionType ? conversionType : 'DOZEN',
+        conversionType: conversionType ? conversionType : "DOZEN",
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmout ? (netAmout) : null,
+        netAmount: netAmout ? netAmout : null,
         deliveryTo: deliveryTo ? parseInt(deliveryTo) : null,
         dispatchThrough: dispatchThrough ? dispatchThrough : null,
         salesDeliveryItems: {
           create: (salesDeliveryItems || []).map((item) => ({
             styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
             itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
-            itemSubGroupId: item?.itemSubGroupId ? parseInt(item?.itemSubGroupId) : null,
+            itemSubGroupId: item?.itemSubGroupId
+              ? parseInt(item?.itemSubGroupId)
+              : null,
             labelWidth: item?.labelWidth ?? "",
             hsnId: item.hsnId ? parseInt(item.hsnId) : null,
             uomId: item.uomId ? parseInt(item.uomId) : null,
@@ -491,50 +542,46 @@ async function create(body) {
             price: item.price ? parseFloat(item.price) : null,
             amount: item.amount ? parseFloat(item.amount) : null,
             discountType: item.discountType,
-            discountValue: item.discountValue ? parseFloat(item.discountValue) : null,
+            discountValue: item.discountValue
+              ? parseFloat(item.discountValue)
+              : null,
             taxPercent: item.taxPercent ? parseFloat(item.taxPercent) : null,
             trackingType: item.trackingType,
 
             SalesStyleBreakup:
               item?.styleBreakup?.length > 0
                 ? {
-                  create: item.styleBreakup.map((st) => ({
-                    styleId: st.styleId ? parseInt(st.styleId) : null,
-                    SalesSizeBreakup: st?.sizeBreakup?.length > 0
-                      ? {
-                        create: st.sizeBreakup.map((s) => ({
-                          sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                          qty: s.qty ? String(s.qty) : null,
-                          deliveryQty: s.deliveryQty ? String(s.deliveryQty) : null,
-                          salesOrderSizeBreakupId: s.id ? parseInt(s.id) : null,
-
-                        }))
-                      } : undefined
-                  })),
-                }
+                    create: item.styleBreakup.map((st) => ({
+                      styleId: st.styleId ? parseInt(st.styleId) : null,
+                      SalesSizeBreakup:
+                        st?.sizeBreakup?.length > 0
+                          ? {
+                              create: st.sizeBreakup.map((s) => ({
+                                sizeId: s.sizeId ? parseInt(s.sizeId) : null,
+                                qty: s.qty ? String(s.qty) : null,
+                                deliveryQty: s.deliveryQty
+                                  ? String(s.deliveryQty)
+                                  : null,
+                                salesOrderSizeBreakupId: s.id
+                                  ? parseInt(s.id)
+                                  : null,
+                              })),
+                            }
+                          : undefined,
+                    })),
+                  }
                 : undefined,
           })),
-
-
-
-
         },
-
-
-
-
       },
-
-
-
     });
     if (stockEntries.length > 0) {
-      const stockEntriesWithSalesDeliveryId = stockEntries.map(entry => ({
+      const stockEntriesWithSalesDeliveryId = stockEntries.map((entry) => ({
         ...entry,
         salesDeliveryId: data.id,
       }));
       await tx.Stock.createMany({
-        data: stockEntriesWithSalesDeliveryId
+        data: stockEntriesWithSalesDeliveryId,
       });
     }
     if (deliveryType === "AGAINST_INVOICE") {
@@ -548,8 +595,8 @@ async function create(body) {
           dcDate: docDate ? new Date(docDate) : null,
           currencyId: currencyId ? parseInt(currencyId) : null,
           salesDeliveryId: data?.id ? parseInt(data.id) : null,
-        }
-      })
+        },
+      });
     }
   });
   return {
@@ -598,18 +645,20 @@ async function update(id, body, files) {
     carriageTax,
     netAmout,
     deliveryTo,
-    dispatchThrough
+    dispatchThrough,
+    storeId,
+    locationId,
   } = body;
 
+  const parsedItems =
+    typeof salesDeliveryItems === "string"
+      ? JSON.parse(salesDeliveryItems || "[]")
+      : salesDeliveryItems || [];
+  const incomingItemIds = parsedItems
+    ?.filter((i) => i.id)
+    ?.map((i) => parseInt(i.id));
 
-
-
-
-
-  const parsedItems = typeof salesDeliveryItems === "string" ? JSON.parse(salesDeliveryItems || "[]") : (salesDeliveryItems || []);
-  const incomingItemIds = parsedItems?.filter((i) => i.id)?.map((i) => parseInt(i.id));
-
-  console.log(incomingItemIds, "incomingItemIds")
+  console.log(incomingItemIds, "incomingItemIds");
   let data;
 
   const dataFound = await prisma.salesDelivery.findUnique({
@@ -622,8 +671,9 @@ async function update(id, body, files) {
   });
   if (!dataFound) return NoRecordFound("salesDelivery");
 
-  const removedItemIds = dataFound.salesDeliveryItems.filter((item) => !incomingItemIds.includes(item.id)).map((item) => item.id);
-
+  const removedItemIds = dataFound.salesDeliveryItems
+    .filter((item) => !incomingItemIds.includes(item.id))
+    .map((item) => item.id);
 
   let stockEntries = [];
   if (parsedItems && parsedItems.length > 0) {
@@ -638,6 +688,7 @@ async function update(id, body, files) {
         itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
         uomId: item?.uomId ? parseInt(item.uomId) : null,
         hsnId: item?.hsnId ? parseInt(item.hsnId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
       };
 
       if (item?.styleBreakup?.length > 0) {
@@ -648,26 +699,35 @@ async function update(id, body, files) {
                 ...baseStock,
                 styleId: st.styleId ? parseInt(st.styleId) : null,
                 sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                qty: s?.deliveryQty ? parseFloat(s.deliveryQty) : null,
+                qty:
+                  s?.deliveryQty && !isNaN(parseFloat(s.deliveryQty))
+                    ? -Math.abs(parseFloat(s.deliveryQty))
+                    : null,
               });
             });
           } else {
             stockEntries.push({
               ...baseStock,
               styleId: st.styleId ? parseInt(st.styleId) : null,
-              qty: st?.deliveryQty ? parseFloat(st.deliveryQty) : null,
+              qty:
+                st?.deliveryQty && !isNaN(parseFloat(st.deliveryQty))
+                  ? -Math.abs(parseFloat(st.deliveryQty))
+                  : null,
             });
           }
         });
       } else {
         stockEntries.push({
           ...baseStock,
-          qty: item?.deliveryQty ? parseFloat(item.deliveryQty) : null,
+          qty:
+            item?.deliveryQty && !isNaN(parseFloat(item.deliveryQty))
+              ? -Math.abs(parseFloat(item.deliveryQty))
+              : null,
         });
       }
     });
   }
-  console.log(stockEntries, "stockEntries for Delivery")
+  console.log(stockEntries, "stockEntries for Delivery");
 
   const requestedQuantitiesUpdate = {};
   for (const entry of stockEntries) {
@@ -680,7 +740,7 @@ async function update(id, body, files) {
         qty: 0,
       };
     }
-    requestedQuantitiesUpdate[key].qty += (entry.qty || 0);
+    requestedQuantitiesUpdate[key].qty += Math.abs(entry.qty || 0);
   }
 
   for (const key in requestedQuantitiesUpdate) {
@@ -689,6 +749,7 @@ async function update(id, body, files) {
       _sum: { qty: true },
       where: {
         branchId: branchId ? parseInt(branchId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         styleItemId: item.styleItemId,
         styleId: item.styleId,
         sizeId: item.sizeId,
@@ -699,6 +760,7 @@ async function update(id, body, files) {
       _sum: { qty: true },
       where: {
         branchId: branchId ? parseInt(branchId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         styleItemId: item.styleItemId,
         styleId: item.styleId,
         sizeId: item.sizeId,
@@ -707,16 +769,18 @@ async function update(id, body, files) {
       },
     });
     const inQty = inStockAgg._sum.qty || 0;
-    const outQty = outStockAgg._sum.qty || 0;
+    const outQty = Math.abs(outStockAgg._sum.qty || 0);
     const availableQty = inQty - outQty;
 
     if (item.qty > availableQty) {
-      return { statusCode: 1, message: "Insufficient stock for one or more items." };
+      return {
+        statusCode: 1,
+        message: "Insufficient stock for one or more items.",
+      };
     }
   }
 
   await prisma.$transaction(async (tx) => {
-
     data = await tx.salesDelivery.update({
       where: {
         id: parseInt(id),
@@ -732,7 +796,9 @@ async function update(id, body, files) {
         termsId: termsId ? parseInt(termsId) : null,
         discountType: discountType ? discountType : null,
         deliveryTaxType: deliveryTaxType ? deliveryTaxType : null,
-        deliveryTaxValue: deliveryTaxValue ? parseFloat(deliveryTaxValue) : null,
+        deliveryTaxValue: deliveryTaxValue
+          ? parseFloat(deliveryTaxValue)
+          : null,
         salesOrderId: salesOrderId ? parseInt(salesOrderId) : null,
 
         currencyId: currencyId ? parseInt(currencyId) : null,
@@ -740,25 +806,29 @@ async function update(id, body, files) {
         deliveryId: deliveryId ? parseInt(deliveryId) : null,
         weightInKg: weightInKg ? parseFloat(weightInKg) : null,
         carriageCharge: carriageCharge ? parseFloat(carriageCharge) : null,
-        conversionType: conversionType ? conversionType : 'DOZEN',
+        conversionType: conversionType ? conversionType : "DOZEN",
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmout ? (netAmout) : null,
+        netAmount: netAmout ? netAmout : null,
         deliveryTo: deliveryTo ? parseInt(deliveryTo) : null,
         dispatchThrough: dispatchThrough ? dispatchThrough : null,
-
+        locationId: locationId ? parseInt(locationId) : null,
+        storeId: storeId ? parseInt(storeId) : null,
         salesDeliveryItems: {
           deleteMany: incomingItemIds.length
             ? { id: { in: incomingItemIds } }
             : {},
 
-
           create: parsedItems
             .filter((item) => item.id)
             .map((item) => ({
               styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
-              itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
-              itemSubGroupId: item?.itemSubGroupId ? parseInt(item?.itemSubGroupId) : null,
+              itemGroupId: item?.itemGroupId
+                ? parseInt(item.itemGroupId)
+                : null,
+              itemSubGroupId: item?.itemSubGroupId
+                ? parseInt(item?.itemSubGroupId)
+                : null,
               labelWidth: item?.labelWidth ?? "",
               hsnId: item.hsnId ? parseInt(item.hsnId) : null,
               uomId: item.uomId ? parseInt(item.uomId) : null,
@@ -767,57 +837,63 @@ async function update(id, body, files) {
               price: item.price ? parseFloat(item.price) : null,
               amount: item.amount ? parseFloat(item.amount) : null,
               discountType: item.discountType,
-              discountValue: item.discountValue ? parseFloat(item.discountValue) : null,
+              discountValue: item.discountValue
+                ? parseFloat(item.discountValue)
+                : null,
               taxPercent: item.taxPercent ? parseFloat(item.taxPercent) : null,
-              trackingType: item.trackingType, SalesStyleBreakup:
+              trackingType: item.trackingType,
+              SalesStyleBreakup:
                 item?.styleBreakup?.length > 0
                   ? {
-                    create: item.styleBreakup.map((st) => ({
-                      styleId: st.styleId ? parseInt(st.styleId) : null,
-                      SalesSizeBreakup: st?.sizeBreakup?.length > 0
-                        ? {
-                          create: st.sizeBreakup.map((s) => ({
-                            sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                            qty: s.qty ? String(s.qty) : null,
-                            deliveryQty: s.deliveryQty ? String(s.deliveryQty) : null,
-                            salesOrderSizeBreakupId: s.salesOrderSizeBreakupId ? parseInt(s.salesOrderSizeBreakupId) : null,
-
-                          }))
-                        } : undefined
-                    })),
-                  }
+                      create: item.styleBreakup.map((st) => ({
+                        styleId: st.styleId ? parseInt(st.styleId) : null,
+                        SalesSizeBreakup:
+                          st?.sizeBreakup?.length > 0
+                            ? {
+                                create: st.sizeBreakup.map((s) => ({
+                                  sizeId: s.sizeId ? parseInt(s.sizeId) : null,
+                                  qty: s.qty ? String(s.qty) : null,
+                                  deliveryQty: s.deliveryQty
+                                    ? String(s.deliveryQty)
+                                    : null,
+                                  salesOrderSizeBreakupId:
+                                    s.salesOrderSizeBreakupId
+                                      ? parseInt(s.salesOrderSizeBreakupId)
+                                      : null,
+                                })),
+                              }
+                            : undefined,
+                      })),
+                    }
                   : undefined,
             })),
         },
-
       },
     });
 
     await tx.Stock.deleteMany({
       where: {
         salesDeliveryId: parseInt(id),
-      }
+      },
     });
 
     if (stockEntries.length > 0) {
-      const stockEntriesWithSalesDeliveryId = stockEntries.map(entry => ({
+      const stockEntriesWithSalesDeliveryId = stockEntries.map((entry) => ({
         ...entry,
         salesDeliveryId: data.id,
       }));
       await tx.Stock.createMany({
-        data: stockEntriesWithSalesDeliveryId
+        data: stockEntriesWithSalesDeliveryId,
       });
     }
-
 
     await tx.Ledger.deleteMany({
       where: {
         salesDeliveryId: parseInt(id),
-      }
-    })
+      },
+    });
 
     if (deliveryType === "AGAINST_INVOICE") {
-
       await tx.Ledger.create({
         data: {
           EntryType: "Sales",
@@ -828,10 +904,9 @@ async function update(id, body, files) {
           dcDate: docDate ? new Date(docDate) : null,
           currencyId: currencyId ? parseInt(currencyId) : null,
           salesDeliveryId: data?.id ? parseInt(data.id) : null,
-        }
-      })
+        },
+      });
     }
-
   });
 
   return { statusCode: 0, data };

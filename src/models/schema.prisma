@@ -1600,6 +1600,7 @@ model Location {
   purchaseCancels       PurchaseCancel[]
   jobCards              JobCard[]
   packings              Packing[]
+  salesDeliveries       SalesDelivery[]
 }
 
 model PurchaseInwardReturn {
@@ -2956,6 +2957,9 @@ model SalesDelivery {
   OrderEntry             OrderEntry?         @relation(fields: [orderEntryId], references: [id])
   salesOrderId           Int?
   SalesOrder             SalesOrder?         @relation(fields: [salesOrderId], references: [id])
+  Store                  Location?           @relation(fields: [storeId], references: [id])
+  storeId                Int?
+  locationId             Int?
   dcNo                   String?
   vehicleNo              String?
   deliveryType           String?

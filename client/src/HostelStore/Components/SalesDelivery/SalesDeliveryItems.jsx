@@ -11,14 +11,16 @@ import Modal from "../../../UiComponents/Modal";
 import { VIEW } from "../../../icons";
 import { FaEye, FaTrash } from "react-icons/fa";
 
-import { useGetStyleItemMasterQuery, useLazyGetStyleItemMasterByIdQuery } from "../../../redux/services/StyleItemMasterService";
+import {
+  useGetStyleItemMasterQuery,
+  useLazyGetStyleItemMasterByIdQuery,
+} from "../../../redux/services/StyleItemMasterService";
 import { useGetStyleMasterQuery } from "../../../redux/services/StyleMasterService";
 import { useGetUomQuery } from "../../../redux/services/UomMasterService";
 import { useGetHsnMasterQuery } from "../../../redux/services/HsnMasterServices";
 import { useGetItemGroupMasterQuery } from "../../../redux/services/ItemGroupMasterService";
 import { useGetItemSubGroupMasterQuery } from "../../../redux/services/ItemSubGroupService";
 import { getCommonParams } from "../../../Utils/helper";
-
 
 import {
   DEFAULT_ROW_COUNT,
@@ -43,21 +45,28 @@ const SalesDeliveryItems = ({
   conversionType,
   isCustomerExport,
   isCurrencySymbol,
-  childRecord
+  childRecord,
 }) => {
-
   const { companyId } = getCommonParams();
-  const { data: styleItemList } = useGetStyleItemMasterQuery({ params: { companyId } });
+  const { data: styleItemList } = useGetStyleItemMasterQuery({
+    params: { companyId },
+  });
   const { data: uomList } = useGetUomQuery({ params: { companyId } });
   const { data: hsnList } = useGetHsnMasterQuery({ params: { companyId } });
   const { data: styleList } = useGetStyleMasterQuery({ params: { companyId } });
-  const { data: itemGroupList } = useGetItemGroupMasterQuery({ params: { companyId } });
-  const { data: itemSubGroupList } = useGetItemSubGroupMasterQuery({ params: { companyId } });
+  const { data: itemGroupList } = useGetItemGroupMasterQuery({
+    params: { companyId },
+  });
+  const { data: itemSubGroupList } = useGetItemSubGroupMasterQuery({
+    params: { companyId },
+  });
   const [triggerGetStyleItem] = useLazyGetStyleItemMasterByIdQuery();
 
-
-
-  const { data: packingControlData, isLoading, isFetching } = useGetPackingControlQuery({});
+  const {
+    data: packingControlData,
+    isLoading,
+    isFetching,
+  } = useGetPackingControlQuery({});
 
   const deliveryPercentage = packingControlData?.data?.[0]?.deliveryPercentage;
 
@@ -100,14 +109,25 @@ const SalesDeliveryItems = ({
             uomId: found.uomId || "",
             hsnId: hsnId,
             taxPercent: hsnObj ? hsnObj.tax : "",
-            styleBreakup: id ? [...(row.styleBreakup || [])] : [EMPTY_STYLE_ROW()],
+            styleBreakup: id
+              ? [...(row.styleBreakup || [])]
+              : [EMPTY_STYLE_ROW()],
             qty: row.qty,
           };
         }
         // Fetch specific if needed, but original salesdelivery did triggerGetStyleItem
-        triggerGetStyleItem(value).unwrap().then(res => {
-          setItems(prev => prev.map((itm, i) => i === index ? { ...itm, hsnId: res?.data?.hsnId, uomId: res?.data?.uomId } : itm));
-        }).catch(e => console.error(e));
+        triggerGetStyleItem(value)
+          .unwrap()
+          .then((res) => {
+            setItems((prev) =>
+              prev.map((itm, i) =>
+                i === index
+                  ? { ...itm, hsnId: res?.data?.hsnId, uomId: res?.data?.uomId }
+                  : itm,
+              ),
+            );
+          })
+          .catch((e) => console.error(e));
       }
 
       if (field === "price" || field === "deliveryQty" || field === "dozen") {
@@ -131,9 +151,9 @@ const SalesDeliveryItems = ({
 
   const recalculateOrderQty = (rowBreakup) => {
     let qty = 0;
-    rowBreakup.forEach(style => {
-      style.sizeBreakup.forEach(sz => {
-        qty += (Number(sz.qty) || 0);
+    rowBreakup.forEach((style) => {
+      style.sizeBreakup.forEach((sz) => {
+        qty += Number(sz.qty) || 0;
       });
     });
     return qty;
@@ -141,9 +161,9 @@ const SalesDeliveryItems = ({
 
   const recalculateDeliveryQty = (rowBreakup) => {
     let qty = 0;
-    rowBreakup.forEach(style => {
-      style.sizeBreakup.forEach(sz => {
-        qty += (Number(sz.deliveryQty) || 0);
+    rowBreakup.forEach((style) => {
+      style.sizeBreakup.forEach((sz) => {
+        qty += Number(sz.deliveryQty) || 0;
       });
     });
     return qty;
@@ -228,7 +248,7 @@ const SalesDeliveryItems = ({
 
         sizeBreakup[idx] = {
           ...sizeRow,
-          deliveryQty: checked ? (balanceQty > 0 ? balanceQty : 0) : ""
+          deliveryQty: checked ? (balanceQty > 0 ? balanceQty : 0) : "",
         };
       });
 
@@ -255,7 +275,13 @@ const SalesDeliveryItems = ({
     });
   };
 
-  const handleNestedSizeChange = (rowIndex, styleIndex, sizeIndex, field, value) => {
+  const handleNestedSizeChange = (
+    rowIndex,
+    styleIndex,
+    sizeIndex,
+    field,
+    value,
+  ) => {
     setItems((prev) => {
       const rows = [...prev];
       const row = { ...rows[rowIndex] };
@@ -277,16 +303,13 @@ const SalesDeliveryItems = ({
         }
       }
 
-
-
-
-
       if (field === "deliveryQty") {
         const orderQty = Number(sizeBreakup[sizeIndex].qty) || 0;
         const newDeliveryQty = Number(value) || 0;
         const allowedPercentage = Number(deliveryPercentage) || 0;
         const maxAllowed = orderQty + (orderQty * allowedPercentage) / 100;
-        const overllQty = Number(sizeBreakup[sizeIndex].alreadyDeliveryQty) + newDeliveryQty;
+        const overllQty =
+          Number(sizeBreakup[sizeIndex].alreadyDeliveryQty) + newDeliveryQty;
 
         if (overllQty > maxAllowed) {
           Swal.fire({
@@ -331,7 +354,10 @@ const SalesDeliveryItems = ({
       const styleBreakup = [...(row.styleBreakup || [])];
       const styleObj = { ...styleBreakup[styleIndex] };
 
-      styleObj.sizeBreakup = [...(styleObj.sizeBreakup || []), EMPTY_SIZE_ROW()];
+      styleObj.sizeBreakup = [
+        ...(styleObj.sizeBreakup || []),
+        EMPTY_SIZE_ROW(),
+      ];
       styleBreakup[styleIndex] = styleObj;
       row.styleBreakup = styleBreakup;
       rows[rowIndex] = row;
@@ -346,8 +372,11 @@ const SalesDeliveryItems = ({
       const styleBreakup = [...(row.styleBreakup || [])];
       const styleObj = { ...styleBreakup[styleIndex] };
 
-      const sizeBreakup = styleObj.sizeBreakup.filter((_, i) => i !== sizeIndex);
-      styleObj.sizeBreakup = sizeBreakup.length > 0 ? sizeBreakup : [EMPTY_SIZE_ROW()];
+      const sizeBreakup = styleObj.sizeBreakup.filter(
+        (_, i) => i !== sizeIndex,
+      );
+      styleObj.sizeBreakup =
+        sizeBreakup.length > 0 ? sizeBreakup : [EMPTY_SIZE_ROW()];
       styleBreakup[styleIndex] = styleObj;
       row.styleBreakup = styleBreakup;
 
@@ -395,51 +424,68 @@ const SalesDeliveryItems = ({
                   Styles
                 </div>
                 <div className="flex-1 overflow-y-auto p-2 space-y-2">
-                  {(items[activeModalRowIndex]?.styleBreakup || []).map((styleRow, styleIdx) => (
-                    <div
-                      key={styleRow.rowId || styleIdx}
-                      onClick={() => setActiveStyleIndex(styleIdx)}
-                      className={`p-3 rounded border cursor-pointer transition-colors flex flex-col gap-2    ${activeStyleIndex === styleIdx
-                        ? "bg-indigo-50 border-indigo-300 shadow-sm"
-                        : "bg-white border-gray-200 hover:bg-gray-100"
+                  {(items[activeModalRowIndex]?.styleBreakup || []).map(
+                    (styleRow, styleIdx) => (
+                      <div
+                        key={styleRow.rowId || styleIdx}
+                        onClick={() => setActiveStyleIndex(styleIdx)}
+                        className={`p-3 rounded border cursor-pointer transition-colors flex flex-col gap-2    ${
+                          activeStyleIndex === styleIdx
+                            ? "bg-indigo-50 border-indigo-300 shadow-sm"
+                            : "bg-white border-gray-200 hover:bg-gray-100"
                         }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-gray-600 text-xs">Style {styleIdx + 1}</span>
-                        {!readOnly && true && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              deleteStyleRow(activeModalRowIndex, styleIdx);
-                              if (activeStyleIndex === styleIdx) {
-                                setActiveStyleIndex(Math.max(0, styleIdx - 1));
-                              } else if (activeStyleIndex > styleIdx) {
-                                setActiveStyleIndex(activeStyleIndex - 1);
-                              }
-                            }}
-                            className="text-red-500 hover:bg-red-100 p-1 rounded"
-                          >
-                            <FaTrash size={10} />
-                          </button>
-                        )}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-gray-600 text-xs">
+                            Style {styleIdx + 1}
+                          </span>
+                          {!readOnly && true && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteStyleRow(activeModalRowIndex, styleIdx);
+                                if (activeStyleIndex === styleIdx) {
+                                  setActiveStyleIndex(
+                                    Math.max(0, styleIdx - 1),
+                                  );
+                                } else if (activeStyleIndex > styleIdx) {
+                                  setActiveStyleIndex(activeStyleIndex - 1);
+                                }
+                              }}
+                              className="text-red-500 hover:bg-red-100 p-1 rounded"
+                            >
+                              <FaTrash size={10} />
+                            </button>
+                          )}
+                        </div>
+                        <div
+                          className="w-full"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <FxSelectWithAdd
+                            value={styleRow.styleId}
+                            onChange={(val) =>
+                              handleStyleChange(
+                                activeModalRowIndex,
+                                styleIdx,
+                                "styleId",
+                                val,
+                              )
+                            }
+                            options={(styleList?.data || [])
+                              .filter((i) => (id ? true : i.active))
+                              .map((i) => ({ label: i.name, value: i.id }))}
+                            // readOnly={readOnly || childRecord?.current > 0 || false}
+                            placeholder="Select Style"
+                            addNew={true}
+                            childComponent={StyleMaster}
+                            addNewModalWidth="w-[50%] h-[57%]"
+                            readOnly={true}
+                          />
+                        </div>
                       </div>
-                      <div className="w-full" onClick={(e) => e.stopPropagation()}>
-                        <FxSelectWithAdd
-                          value={styleRow.styleId}
-                          onChange={(val) => handleStyleChange(activeModalRowIndex, styleIdx, "styleId", val)}
-                          options={(styleList?.data || [])
-                            .filter((i) => (id ? true : i.active))
-                            .map((i) => ({ label: i.name, value: i.id }))}
-                          // readOnly={readOnly || childRecord?.current > 0 || false}
-                          placeholder="Select Style"
-                          addNew={true}
-                          childComponent={StyleMaster}
-                          addNewModalWidth="w-[50%] h-[57%]"
-                          readOnly={true}
-                        />
-                      </div>
-                    </div>
-                  ))}
+                    ),
+                  )}
 
                   {/* {!readOnly && true && (
                     <button
@@ -462,14 +508,24 @@ const SalesDeliveryItems = ({
                   Sizes for Style {activeStyleIndex + 1}
                 </div>
                 <div className="flex-1 overflow-y-auto p-4">
-                  {items[activeModalRowIndex]?.styleBreakup?.[activeStyleIndex] ? (
+                  {items[activeModalRowIndex]?.styleBreakup?.[
+                    activeStyleIndex
+                  ] ? (
                     <table className="w-full text-left border-collapse border border-gray-300 bg-white text-sm">
                       <thead className="bg-gray-100">
                         <tr>
-                          <th className="border border-gray-300 px-2 py-1.5 w-10 text-center">#</th>
-                          <th className="border border-gray-300 px-2 py-1.5">Size</th>
-                          <th className="border border-gray-300 px-2 py-1.5 w-32">Sale Order Qty</th>
-                          <th className="border border-gray-300 px-2 py-1.5 w-32">Already Deliverd Qty</th>
+                          <th className="border border-gray-300 px-2 py-1.5 w-10 text-center">
+                            #
+                          </th>
+                          <th className="border border-gray-300 px-2 py-1.5">
+                            Size
+                          </th>
+                          <th className="border border-gray-300 px-2 py-1.5 w-32">
+                            Sale Order Qty
+                          </th>
+                          <th className="border border-gray-300 px-2 py-1.5 w-32">
+                            Already Deliverd Qty
+                          </th>
 
                           <th className="border border-gray-300 px-2 py-1.5 w-32">
                             <div className="flex items-center gap-2">
@@ -477,22 +533,47 @@ const SalesDeliveryItems = ({
                               <input
                                 type="checkbox"
                                 disabled={readOnly || childRecord?.current > 0}
-                                onChange={(e) => handleFillAllDeliveryQty(activeModalRowIndex, activeStyleIndex, e.target.checked)}
+                                onChange={(e) =>
+                                  handleFillAllDeliveryQty(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    e.target.checked,
+                                  )
+                                }
                               />
                             </div>
                           </th>
 
-                          <th className="border border-gray-300 px-2 py-1.5 w-20 text-center">Actions</th>
+                          <th className="border border-gray-300 px-2 py-1.5 w-20 text-center">
+                            Actions
+                          </th>
                         </tr>
                       </thead>
                       <tbody>
-                        {(items[activeModalRowIndex].styleBreakup[activeStyleIndex].sizeBreakup || []).map((sizeRow, sizeIdx) => (
-                          <tr key={sizeRow.rowId || sizeIdx} className="hover:bg-gray-50">
-                            <td className="border border-gray-300 px-2 py-1 text-center">{sizeIdx + 1}</td>
+                        {(
+                          items[activeModalRowIndex].styleBreakup[
+                            activeStyleIndex
+                          ].sizeBreakup || []
+                        ).map((sizeRow, sizeIdx) => (
+                          <tr
+                            key={sizeRow.rowId || sizeIdx}
+                            className="hover:bg-gray-50"
+                          >
+                            <td className="border border-gray-300 px-2 py-1 text-center">
+                              {sizeIdx + 1}
+                            </td>
                             <td className="border border-gray-300 px-2 py-1">
                               <FxSelectWithAdd
                                 value={sizeRow.sizeId}
-                                onChange={(val) => handleNestedSizeChange(activeModalRowIndex, activeStyleIndex, sizeIdx, "sizeId", val)}
+                                onChange={(val) =>
+                                  handleNestedSizeChange(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    sizeIdx,
+                                    "sizeId",
+                                    val,
+                                  )
+                                }
                                 options={(sizeList?.data || [])
                                   .filter((i) => (id ? true : i.active))
                                   .map((i) => ({ label: i.name, value: i.id }))}
@@ -510,8 +591,24 @@ const SalesDeliveryItems = ({
                                 min="0"
                                 className="w-full text-right outline-none bg-transparent h-7"
                                 value={sizeRow.qty}
-                                onChange={(e) => handleNestedSizeChange(activeModalRowIndex, activeStyleIndex, sizeIdx, "qty", e.target.value)}
-                                onBlur={(e) => handleNestedSizeChange(activeModalRowIndex, activeStyleIndex, sizeIdx, "qty", parseFloat(e.target.value || 0))}
+                                onChange={(e) =>
+                                  handleNestedSizeChange(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    sizeIdx,
+                                    "qty",
+                                    e.target.value,
+                                  )
+                                }
+                                onBlur={(e) =>
+                                  handleNestedSizeChange(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    sizeIdx,
+                                    "qty",
+                                    parseFloat(e.target.value || 0),
+                                  )
+                                }
                                 disabled={true}
                               />
                             </td>
@@ -525,22 +622,54 @@ const SalesDeliveryItems = ({
                                 min="0"
                                 className="w-full text-right outline-none bg-transparent h-7"
                                 value={sizeRow.deliveryQty}
-                                onChange={(e) => handleNestedSizeChange(activeModalRowIndex, activeStyleIndex, sizeIdx, "deliveryQty", e.target.value)}
-                                onBlur={(e) => handleNestedSizeChange(activeModalRowIndex, activeStyleIndex, sizeIdx, "deliveryQty", parseFloat(e.target.value || 0))}
-                                disabled={readOnly || childRecord?.current > 0 || !sizeRow.id}
+                                onChange={(e) =>
+                                  handleNestedSizeChange(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    sizeIdx,
+                                    "deliveryQty",
+                                    e.target.value,
+                                  )
+                                }
+                                onBlur={(e) =>
+                                  handleNestedSizeChange(
+                                    activeModalRowIndex,
+                                    activeStyleIndex,
+                                    sizeIdx,
+                                    "deliveryQty",
+                                    parseFloat(e.target.value || 0),
+                                  )
+                                }
+                                disabled={
+                                  readOnly ||
+                                  childRecord?.current > 0 ||
+                                  !sizeRow.id
+                                }
                               />
                             </td>
                             <td className="border border-gray-300 px-2 py-1 text-center">
-                              {!readOnly && !childRecord?.current > 0 && true && (
-                                <div className="flex items-center justify-center gap-1">
-                                  {/* <button onClick={() => addNestedSizeRow(activeModalRowIndex, activeStyleIndex)} className="p-1 bg-blue-100 rounded text-blue-700 hover:bg-blue-200" title="Add size row">
+                              {!readOnly &&
+                                !childRecord?.current > 0 &&
+                                true && (
+                                  <div className="flex items-center justify-center gap-1">
+                                    {/* <button onClick={() => addNestedSizeRow(activeModalRowIndex, activeStyleIndex)} className="p-1 bg-blue-100 rounded text-blue-700 hover:bg-blue-200" title="Add size row">
                                     <Plus size={12} />
                                   </button> */}
-                                  <button onClick={() => deleteNestedSizeRow(activeModalRowIndex, activeStyleIndex, sizeIdx)} className="p-1 bg-red-100 rounded text-red-700 hover:bg-red-200" title="Delete size row">
-                                    <FaTrash size={10} />
-                                  </button>
-                                </div>
-                              )}
+                                    <button
+                                      onClick={() =>
+                                        deleteNestedSizeRow(
+                                          activeModalRowIndex,
+                                          activeStyleIndex,
+                                          sizeIdx,
+                                        )
+                                      }
+                                      className="p-1 bg-red-100 rounded text-red-700 hover:bg-red-200"
+                                      title="Delete size row"
+                                    >
+                                      <FaTrash size={10} />
+                                    </button>
+                                  </div>
+                                )}
                             </td>
                           </tr>
                         ))}
@@ -574,7 +703,7 @@ const SalesDeliveryItems = ({
           id={id}
           isNewVersion={false}
           isSupplierOutside={isSupplierOutside}
-        // isCurrencySymbol={isCurrencySymbol}
+          // isCurrencySymbol={isCurrencySymbol}
         />
       </Modal>
       <div className="w-full h-full overflow-y-auto bg-white">
@@ -599,10 +728,10 @@ const SalesDeliveryItems = ({
               <th className="w-20 px-2 py-2 text-center font-medium border border-gray-300">
                 UOM
               </th>
-              <th className="w-16 px-2 py-2 text-center font-medium border border-gray-300">
+              <th className="w-20 px-2 py-2 text-center font-medium border border-gray-300">
                 Order Qty<span className="text-red-500">*</span>
               </th>
-              <th className="w-16 px-2 py-2 text-center font-medium border border-gray-300">
+              <th className="w-24 px-2 py-2 text-center font-medium border border-gray-300">
                 Delivery Qty
               </th>
               <th className="w-32 px-2 py-2 text-center font-medium border border-gray-300 ">
@@ -611,18 +740,22 @@ const SalesDeliveryItems = ({
               <th className="w-24 px-1 py-2 text-center font-medium border border-gray-300">
                 Dozen
               </th>
-              {isCumInvoice && <><th className="w-24 px-1 py-2 text-center font-medium border border-gray-300">
-                Price {isCurrencySymbol && `(${isCurrencySymbol})`}
-                <span className="text-red-500">*</span>
-              </th>
-                <th className="w-24 px-1 py-2 text-center font-medium border border-gray-300">
-                  Gross
-                </th>
-                {!isCustomerExport && (
-                  <th className="w-12 px-1 py-2 text-center font-medium border border-gray-300">
-                    Tax
+              {isCumInvoice && (
+                <>
+                  <th className="w-24 px-1 py-2 text-center font-medium border border-gray-300">
+                    Price {isCurrencySymbol && `(${isCurrencySymbol})`}
+                    <span className="text-red-500">*</span>
                   </th>
-                )}</>}
+                  <th className="w-24 px-1 py-2 text-center font-medium border border-gray-300">
+                    Gross
+                  </th>
+                  {!isCustomerExport && (
+                    <th className="w-12 px-1 py-2 text-center font-medium border border-gray-300">
+                      Tax
+                    </th>
+                  )}
+                </>
+              )}
               <th className="w-16 px-2 py-2 text-center font-medium border border-gray-300">
                 Breakup
               </th>
@@ -649,103 +782,124 @@ const SalesDeliveryItems = ({
                   <td className="w-10 border border-gray-300 text-[11px] text-center items-center pt-2">
                     {index + 1}
                   </td>
-                  <td className="border border-gray-300 text-[11px] items-center pt-2">
+                  <td className="border border-gray-300 text-[11px] items-center ">
                     <FxSelectWithAdd
                       value={row.itemGroupId}
-                      onChange={(val) => handleInputChange(val, index, "itemGroupId")}
+                      onChange={(val) =>
+                        handleInputChange(val, index, "itemGroupId")
+                      }
                       options={(itemGroupList?.data || [])
                         .filter((i) => (id ? true : i.active))
                         .map((i) => ({ label: i.name, value: i.id }))}
                       readOnly={readOnly || childRecord?.current > 0 || false}
                       placeholder=""
-                      onBlur={() => handleInputChange(row.itemGroupId, index, "itemGroupId")}
+                      onBlur={() =>
+                        handleInputChange(row.itemGroupId, index, "itemGroupId")
+                      }
                       onKeyDown={(e) => {
-                        if (e.key === "Delete") handleInputChange("", index, "itemGroupId");
+                        if (e.key === "Delete")
+                          handleInputChange("", index, "itemGroupId");
                       }}
                       addNew={true}
                       childComponent={ItemGroup}
                       addNewModalWidth="w-[38%] h-[50%]"
                       nextRef={termsRef}
                       disabled={true}
-
                     />
                   </td>
-                  <td className="border border-gray-300 text-[11px] items-center pt-2">
+                  <td className="border border-gray-300 text-[11px] items-center ">
                     <FxSelectWithAdd
                       value={row.itemSubGroupId}
-                      onChange={(val) => handleInputChange(val, index, "itemSubGroupId")}
+                      onChange={(val) =>
+                        handleInputChange(val, index, "itemSubGroupId")
+                      }
                       options={(itemSubGroupList?.data || [])
                         .filter(
-                          (i) => (id ? true : i.active) && i.itemGroupId === row.itemGroupId
+                          (i) =>
+                            (id ? true : i.active) &&
+                            i.itemGroupId === row.itemGroupId,
                         )
                         .map((i) => ({ label: i.name, value: i.id }))}
                       readOnly={readOnly || childRecord?.current > 0 || false}
                       placeholder=""
-                      onBlur={() => handleInputChange(row.itemSubGroupId, index, "itemSubGroupId")}
+                      onBlur={() =>
+                        handleInputChange(
+                          row.itemSubGroupId,
+                          index,
+                          "itemSubGroupId",
+                        )
+                      }
                       onKeyDown={(e) => {
-                        if (e.key === "Delete") handleInputChange("", index, "itemSubGroupId");
+                        if (e.key === "Delete")
+                          handleInputChange("", index, "itemSubGroupId");
                       }}
                       addNew={true}
                       childComponent={ItemSubGroupMaster}
                       addNewModalWidth="w-[38%] h-[50%]"
                       nextRef={termsRef}
                       disabled={true}
-
                     />
                   </td>
-                  <td className="text-[11px] border border-gray-300 text-left items-center pt-2">
+                  <td className="text-[11px] border border-gray-300 text-left items-center ">
                     <FxSelectWithAdd
                       value={row.styleItemId}
-                      onChange={(val) => handleInputChange(val, index, "styleItemId")}
+                      onChange={(val) =>
+                        handleInputChange(val, index, "styleItemId")
+                      }
                       options={(styleItemList?.data || [])
                         .filter(
                           (i) =>
                             (id ? true : i.active) &&
                             i.itemGroupId === row.itemGroupId &&
-                            (row.itemSubGroupId ? i.itemSubGroupId === row.itemSubGroupId : true)
+                            (row.itemSubGroupId
+                              ? i.itemSubGroupId === row.itemSubGroupId
+                              : true),
                         )
                         .map((i) => ({ label: i.name, value: i.id }))}
                       readOnly={readOnly || childRecord?.current > 0 || false}
                       placeholder=""
-                      onBlur={() => handleInputChange(row.styleItemId, index, "styleItemId")}
+                      onBlur={() =>
+                        handleInputChange(row.styleItemId, index, "styleItemId")
+                      }
                       onKeyDown={(e) => {
-                        if (e.key === "Delete") handleInputChange("", index, "styleItemId");
+                        if (e.key === "Delete")
+                          handleInputChange("", index, "styleItemId");
                       }}
                       addNew={true}
                       childComponent={StyleItemMaster}
                       addNewModalWidth="w-[50%] h-[57%]"
                       disabled={true}
-
                     />
                   </td>
-                  <td className="border border-gray-300 text-[11px] items-center pt-2 text-center">
+                  <td className="border border-gray-300 text-[11px] items-center  text-center">
                     <span className="px-1">
                       {findFromList(row.hsnId, hsnList?.data, "name") || ""}
                     </span>
                   </td>
-                  <td className="border border-gray-300 text-[11px] items-center pt-2 text-center">
+                  <td className="border border-gray-300 text-[11px] items-center  text-center">
                     <span className="px-1">
                       {findFromList(row.uomId, uomList?.data, "name") || ""}
                     </span>
                   </td>
-                  <td className="border border-gray-300 text-[11px] text-right items-center pt-2 pr-1 font-medium">
+                  <td className="border border-gray-300 text-[11px] text-right items-center  pr-1 font-medium">
                     {row.orderQty ? Number(row.orderQty) : ""}
                   </td>
-                  <td className="border border-gray-300 text-[11px] text-right items-center pt-2 pr-1 font-medium">
+                  <td className="border border-gray-300 text-[11px] text-right items-center  pr-1 font-medium">
                     {row.deliveryQty ? Number(row.deliveryQty) : ""}
                   </td>
-                  <td className="border border-gray-300 text-[11px] text-left items-center pt-2 pl-1 font-medium">
+                  <td className="border border-gray-300 text-[11px] text-left items-center  pl-1 font-medium">
                     <input
                       type="text"
                       value={row.labelWidth}
-                      onChange={(e) => handleInputChange(e.target.value, index, "labelWidth")}
+                      onChange={(e) =>
+                        handleInputChange(e.target.value, index, "labelWidth")
+                      }
                       className="w-full text-left px-1 bg-transparent text-[11px] outline-none focus:bg-white"
                       readOnly={readOnly || false}
                       disabled={true}
-
                     />
                   </td>
-                  <td className="text-[11px] border border-gray-300 text-right items-center pt-2 pr-1 font-medium">
+                  <td className="text-[11px] border border-gray-300 text-right items-center  pr-1 font-medium">
                     <input
                       type="number"
                       className="text-right px-1 w-full table-data-input outline-none bg-transparent focus:bg-white"
@@ -756,7 +910,9 @@ const SalesDeliveryItems = ({
                             ? Number(row.dozen).toFixed(2)
                             : ""
                       }
-                      onChange={(e) => handleInputChange(e.target.value, index, "dozen")}
+                      onChange={(e) =>
+                        handleInputChange(e.target.value, index, "dozen")
+                      }
                       onFocus={(e) => {
                         e.target.select();
                         setFocusedField(`dozen-${index}`);
@@ -773,93 +929,96 @@ const SalesDeliveryItems = ({
                       disabled={true}
                     />
                   </td>
-                  {isCumInvoice && <><td className="text-[11px] border border-gray-300 text-right items-center pt-2 pr-1 font-medium">
-                    <input
-                      type={
-                        focusedField === `price-${index}` ? "number" : "text"
-                      }
-                      step="0.01"
-                      className="text-right px-1 w-full table-data-input outline-none bg-transparent focus:bg-white"
-                      value={
-                        focusedField === `price-${index}`
-                          ? (row.price ?? "")
-                          : row.price
-                            ? formatCurrencyAmount(
-                              row.price,
+                  {isCumInvoice && (
+                    <>
+                      <td className="text-[11px] border border-gray-300 text-right items-center  pr-1 font-medium">
+                        <input
+                          type={
+                            focusedField === `price-${index}`
+                              ? "number"
+                              : "text"
+                          }
+                          step="0.01"
+                          className="text-right px-1 w-full table-data-input outline-none bg-transparent focus:bg-white"
+                          value={
+                            focusedField === `price-${index}`
+                              ? (row.price ?? "")
+                              : row.price
+                                ? formatCurrencyAmount(
+                                    row.price,
+                                    isCurrencySymbol,
+                                  )
+                                : ""
+                          }
+                          onChange={(e) => {
+                            handleInputChange(
+                              e.target.value === "" ? "" : e.target.value,
+                              index,
+                              "price",
+                            );
+                          }}
+                          readOnly={readOnly || false}
+                          onFocus={(e) => {
+                            e.target.select();
+                            setFocusedField(`price-${index}`);
+                          }}
+                          disabled={true}
+                          onBlur={(e) => {
+                            const num = parseFloat(e.target.value);
+                            handleInputChange(
+                              num ? Number(num).toFixed(2) : "",
+                              index,
+                              "price",
+                            );
+                            setFocusedField(null);
+                          }}
+                        />
+                      </td>
+                      <td className="text-[11px] border border-gray-300 text-right items-center  pr-1 font-medium text-black">
+                        <span className="pr-1">
+                          {isCurrencySymbol && row.styleItemId
+                            ? ` ${isCurrencySymbol}`
+                            : ""}
+                        </span>
+                        {row.styleItemId
+                          ? formatCurrencyAmount(
+                              row.amount || 0,
                               isCurrencySymbol,
                             )
-                            : ""
-                      }
-                      onChange={(e) => {
-                        handleInputChange(
-                          e.target.value === "" ? "" : e.target.value,
-                          index,
-                          "price",
-                        );
-                      }}
-                      readOnly={readOnly || false}
-                      onFocus={(e) => {
-                        e.target.select();
-                        setFocusedField(`price-${index}`);
-                      }}
-                      disabled={true}
-
-                      onBlur={(e) => {
-                        const num = parseFloat(e.target.value);
-                        handleInputChange(
-                          num ? Number(num).toFixed(2) : "",
-                          index,
-                          "price",
-                        );
-                        setFocusedField(null);
-
-                      }}
-                    />
-                  </td>
-                    <td className="text-[11px] border border-gray-300 text-right items-center pt-2 pr-1 font-medium text-black">
-                      <span className="pr-1">
-                        {isCurrencySymbol && row.styleItemId
-                          ? ` ${isCurrencySymbol}`
                           : ""}
-                      </span>
-                      {row.styleItemId
-                        ? formatCurrencyAmount(
-                          row.amount || 0,
-                          isCurrencySymbol,
-                        )
-                        : ""}
-                    </td>
-                    {!isCustomerExport && (
-                      <td className="text-[11px] border border-gray-300 text-center items-center pt-2 font-medium">
-                        <button
-                          disabled={!row.id}
-                          className="text-indigo-600 w-full hover:text-indigo-800 disabled:text-gray-300 table-data-input"
-                          onClick={() => {
-                            if (!taxTemplateId) {
-                              return Swal.fire({
-                                title: "Information",
-                                text: "Please select Tax Type",
-                                icon: "info",
-                                confirmButtonColor: "#3085d6",
-                              });
-                            }
-                            setCurrentSelectedIndex(index);
-                          }}
-                          type="button"
-                        >
-                          {VIEW}
-                        </button>
                       </td>
-                    )}</>}
-                  <td className="border border-gray-300 text-center py-2">
+                      {!isCustomerExport && (
+                        <td className="text-[11px] border border-gray-300 text-center items-center  font-medium">
+                          <button
+                            disabled={!row.id}
+                            className="text-indigo-600 w-full hover:text-indigo-800 disabled:text-gray-300 table-data-input"
+                            onClick={() => {
+                              if (!taxTemplateId) {
+                                return Swal.fire({
+                                  title: "Information",
+                                  text: "Please select Tax Type",
+                                  icon: "info",
+                                  confirmButtonColor: "#3085d6",
+                                });
+                              }
+                              setCurrentSelectedIndex(index);
+                            }}
+                            type="button"
+                          >
+                            {VIEW}
+                          </button>
+                        </td>
+                      )}
+                    </>
+                  )}
+                  <td className="border border-gray-300 text-center ">
                     <button
                       className="text-indigo-600 hover:text-indigo-800"
                       onClick={() => setActiveModalRowIndex(index)}
                       title="View Style & Size Breakup"
                       disabled={!row.id}
-
                     >
-                      <FaEye size={16} className="mx-auto" />
+                      <FaEye size={12} className="mx-auto" />
                     </button>
                   </td>
                   {/* <td className="w-12 border border-gray-300 align-top pt-1 bg-gray-50 text-center">
@@ -898,19 +1057,27 @@ const SalesDeliveryItems = ({
                   ?.reduce((s, r) => s + (Number(r.dozen) || 0), 0)
                   .toFixed(2)}
               </td>
-              {isCumInvoice && <>
-                <td className="border border-gray-300 bg-gray-50" colSpan={1} />
-                <td className="text-right border border-gray-300 px-1 font-medium text-black">
-                  {isCurrencySymbol ? `${isCurrencySymbol} ` : ""}
-                  {formatCurrencyAmount(
-                    items?.reduce((s, r) => s + (Number(r.amount) || 0), 0),
-                    isCurrencySymbol,
+              {isCumInvoice && (
+                <>
+                  <td
+                    className="border border-gray-300 bg-gray-50"
+                    colSpan={1}
+                  />
+                  <td className="text-right border border-gray-300 px-1 font-medium text-black">
+                    {isCurrencySymbol ? `${isCurrencySymbol} ` : ""}
+                    {formatCurrencyAmount(
+                      items?.reduce((s, r) => s + (Number(r.amount) || 0), 0),
+                      isCurrencySymbol,
+                    )}
+                  </td>
+                  {!isCustomerExport && (
+                    <td
+                      className="border border-gray-300 bg-gray-50"
+                      colSpan={1}
+                    />
                   )}
-                </td>
-                {!isCustomerExport && (
-                  <td className="border border-gray-300 bg-gray-50" colSpan={1} />
-                )}
-              </>}
+                </>
+              )}
               <td colSpan={2} className="border border-gray-300 bg-gray-50" />
             </tr>
           </tfoot>

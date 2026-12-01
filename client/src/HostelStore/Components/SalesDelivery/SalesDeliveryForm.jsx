@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useRef, useMemo, useCallback } from "react";
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 import Swal from "sweetalert2";
 import { TextInput, DropdownInput, DateInputNew } from "../../../Inputs";
 import {
@@ -8,7 +14,12 @@ import {
   useGetSalesDeliveryByIdQuery,
   useGetSalesDeliveryQuery,
 } from "../../../redux/uniformService/SalesDeliveryService";
-import { findFromList, formatCurrencyAmount, getCommonParams, ModeChip } from "../../../Utils/helper";
+import {
+  findFromList,
+  formatCurrencyAmount,
+  getCommonParams,
+  ModeChip,
+} from "../../../Utils/helper";
 import {
   dropDownListObject,
   dropDownListObjectMultiple,
@@ -36,6 +47,7 @@ import { PartyMaster } from "../index.js";
 import {
   BankMaster,
   CurrencyMaster,
+  LocationMaster,
   PayTermMaster,
 } from "../../../Basic/components/index.js";
 import useInvalidateTags from "../../../CustomHooks/useInvalidateTags.js";
@@ -46,10 +58,14 @@ import { useGetbankQuery } from "../../../redux/services/BankMasterService.js";
 import { useGetSizeMasterQuery } from "../../../redux/services/SizemasterService.js";
 import { useGetItemGroupMasterQuery } from "../../../redux/services/ItemGroupMasterService.js";
 import { useGetItemSubGroupMasterQuery } from "../../../redux/services/ItemSubGroupService.js";
-import { useGetSalesOrderByIdQuery, useGetSalesOrderQuery } from "../../../redux/uniformService/SalesOrderService.js";
+import {
+  useGetSalesOrderByIdQuery,
+  useGetSalesOrderQuery,
+} from "../../../redux/uniformService/SalesOrderService.js";
 import { padRows } from "../OrderEntry/OrderItemsUtils.js";
 import ReusableFormFooter from "../../../Basic/components/Reuseable/ReuseableFormFooter.jsx";
 import { useGetTermsandCondtionsQuery } from "../../../redux/uniformService/TermsAndContionService.js";
+import { useGetLocationMasterQuery } from "../../../redux/services/LocationMasterService.js";
 
 const EMPTY_ROW = {
   itemGroupId: "",
@@ -86,7 +102,8 @@ const SalesDeliveryForm = ({
   payTermList,
   hasPermission,
   invalidateTagsDispatch,
-  cityList
+  cityList,
+  branchList,
 }) => {
   const { branchId, companyId, finYearId, userId } = getCommonParams();
 
@@ -128,14 +145,27 @@ const SalesDeliveryForm = ({
   const [requirements, setRequirements] = useState("");
   const [deliveryTo, setDeliveryTo] = useState("");
   const [netAmout, setNetAmount] = useState("");
-  const [dispatchThrough, setDispatchThrough] = useState("")
+  const [dispatchThrough, setDispatchThrough] = useState("");
+  const [storeId, setStoreId] = useState("");
+  const [locationId, setLocationId] = useState("");
 
-  const effectiveReadOnly = readOnly || childRecord
+  const effectiveReadOnly = readOnly || childRecord;
   const isCumInvoice = deliveryType === "AGAINST_INVOICE";
   const requirementRef = useRef(null);
+  const { data: locationData } = useGetLocationMasterQuery({
+    params: { branchId },
+  });
+  const storeOptions = locationData
+    ? locationData.data.filter(
+        (item) => parseInt(item.locationId) === parseInt(locationId),
+      )
+    : [];
 
-
-  const { data: singleData, isFetching: isSingleFetching, isLoading: isSingleLoading } = useGetSalesDeliveryByIdQuery(id, { skip: !id });
+  const {
+    data: singleData,
+    isFetching: isSingleFetching,
+    isLoading: isSingleLoading,
+  } = useGetSalesDeliveryByIdQuery(id, { skip: !id });
   const { data: taxTypeList } = useGetTaxTemplateQuery({
     params: { companyId },
   });
@@ -152,10 +182,16 @@ const SalesDeliveryForm = ({
 
   const { data: bankList } = useGetbankQuery({ params: { companyId } });
   const { data: sizeList } = useGetSizeMasterQuery({ params: { companyId } });
-  const { data: itemGroupList } = useGetItemGroupMasterQuery({ params: { companyId } });
-  const { data: itemSubGroupList } = useGetItemSubGroupMasterQuery({ params: { companyId } });
+  const { data: itemGroupList } = useGetItemGroupMasterQuery({
+    params: { companyId },
+  });
+  const { data: itemSubGroupList } = useGetItemSubGroupMasterQuery({
+    params: { companyId },
+  });
   const [dispatchInvalidate] = useInvalidateTags();
-  const { data: termsList } = useGetTermsandCondtionsQuery({ params: { companyId } });
+  const { data: termsList } = useGetTermsandCondtionsQuery({
+    params: { companyId },
+  });
 
   const currencyCode = currencyList?.data?.find(
     (item) => item?.id === currencyId,
@@ -164,16 +200,19 @@ const SalesDeliveryForm = ({
   const [addData] = useAddSalesDeliveryMutation();
   const [updateData] = useUpdateSalesDeliveryMutation();
 
-
-
-  const { data: salesOrderData, } = useGetSalesOrderQuery({ params: { branchId, pendingSalesOrders: true } });
-  const { data: singleSaleOrderData, refetch: refetchSalesOrderData, isFetching: isSingleorderFetching, isLoading: isSingleorderLoading } = useGetSalesOrderByIdQuery(salesOrderId, { skip: !salesOrderId || id });
-
+  const { data: salesOrderData } = useGetSalesOrderQuery({
+    params: { branchId, pendingSalesOrders: true },
+  });
+  const {
+    data: singleSaleOrderData,
+    refetch: refetchSalesOrderData,
+    isFetching: isSingleorderFetching,
+    isLoading: isSingleorderLoading,
+  } = useGetSalesOrderByIdQuery(salesOrderId, { skip: !salesOrderId || id });
 
   const syncFormWithDb = useCallback(
     (data) => {
-
-      console.log(data, "datadata")
+      console.log(data, "datadata");
       setDocId(data?.docId ? data.docId : "New");
       setDocDate(moment(data?.docDate).format("YYYY-MM-DD"));
       setDeliveryDate(
@@ -184,9 +223,13 @@ const SalesDeliveryForm = ({
       setCustomerId(data?.customerId ? data?.customerId : "");
       setDcNo(data?.dcNo ? data?.dcNo : "");
       setVehicleNo(data?.vehicleNo ? data?.vehicleNo : "");
-      setDeliveryType(data?.deliveryType ? data?.deliveryType : "WITHOUT_INVOICE");
+      setDeliveryType(
+        data?.deliveryType ? data?.deliveryType : "WITHOUT_INVOICE",
+      );
       setRemarks(data?.remarks ? data?.remarks : "");
-      setTermsAndCondition(data?.termsAndCondition ? data?.termsAndCondition : "");
+      setTermsAndCondition(
+        data?.termsAndCondition ? data?.termsAndCondition : "",
+      );
       setTermsId(data?.termsId ? data?.termsId : "");
       setTaxTemplateId(data?.taxTemplateId ? data?.taxTemplateId : "");
       setPayTermId(data?.payTermId ? data?.payTermId : "");
@@ -199,20 +242,23 @@ const SalesDeliveryForm = ({
       setCarriageCharge(data?.carriageCharge ? data?.carriageCharge : "");
       setBankId(data?.bankId ? data?.bankId : "");
       setSalesOrderId(data?.orderId ? data?.orderId : "");
-      setDeliveryTaxType(data?.deliveryTaxType ? data?.deliveryTaxType : "Flat");
+      setDeliveryTaxType(
+        data?.deliveryTaxType ? data?.deliveryTaxType : "Flat",
+      );
       setDeliveryTaxValue(data?.deliveryTaxValue ? data?.deliveryTaxValue : "");
       setCarriageTax(data?.carriageTax ? data?.carriageTax : "");
       setDeliveryId(data?.deliveryId ? data?.deliveryId : "");
       setLoadingId(data?.loadingId ? data?.loadingId : "");
       setSalesOrderId(data?.salesOrderId ? data?.salesOrderId : "");
-      setNetAmount(data?.netAmount ? data?.netAmount : 0)
-      setDispatchThrough(data?.dispatchThrough ? data?.dispatchThrough : "")
-      setDeliveryTo(data?.deliveryTo ? data?.deliveryTo : "")
-      setChildRecord(data?.childRecord ? data?.childRecord : false)
+      setNetAmount(data?.netAmount ? data?.netAmount : 0);
+      setDispatchThrough(data?.dispatchThrough ? data?.dispatchThrough : "");
+      setDeliveryTo(data?.deliveryTo ? data?.deliveryTo : "");
+      setChildRecord(data?.childRecord ? data?.childRecord : false);
+      setStoreId(data?.storeId || "");
+      setLocationId(data?.Store ? data.Store.locationId : branchId);
     },
     [id],
   );
-
 
   useEffect(() => {
     if (id && singleData?.data) {
@@ -224,38 +270,48 @@ const SalesDeliveryForm = ({
 
   const syncFormWithDbForOrder = useCallback(
     (data) => {
-      setCustomerId(data?.customerId ? data?.customerId : "")
-      setItems(padRows(
-        data?.SalesOrderItems?.map((item) => ({
-          ...item,
-          amount: 0
-        })) || []));
+      setCustomerId(data?.customerId ? data?.customerId : "");
+      setItems(
+        padRows(
+          data?.SalesOrderItems?.map((item) => ({
+            ...item,
+            amount: 0,
+          })) || [],
+        ),
+      );
       setSalesOrderId(data?.id || "");
       setPayTermId(data?.payTermId ? data?.payTermId : "");
-      setCurrencyId(data?.currencyId ? (data?.currencyId) : "");
+      setCurrencyId(data?.currencyId ? data?.currencyId : "");
       setLoadingId(data?.loadingId ? data?.loadingId : "");
       setDeliveryId(data?.deliveryId ? data?.deliveryId : "");
       setWeightInKg(data?.weightInKg ? data?.weightInKg?.toFixed(3) : "");
-      setCarriageCharge(data?.carriageCharge ? data?.carriageCharge?.toFixed(2) : "");
+      setCarriageCharge(
+        data?.carriageCharge ? data?.carriageCharge?.toFixed(2) : "",
+      );
       setCarriageTax(data?.carriageTax ? data?.carriageTax : "");
       setBankId(data?.bankId ? data?.bankId : "");
       setConversionType(data?.conversionType ? data?.conversionType : "");
       setTaxTemplateId(data?.taxTemplateId ? data?.taxTemplateId : "");
-      setDispatchThrough(data?.dispatchThrough ? data?.dispatchThrough : "")
-      setTermsAndCondition(data?.termsAndCondition ? data?.termsAndCondition : "")
+      setDispatchThrough(data?.dispatchThrough ? data?.dispatchThrough : "");
+      setTermsAndCondition(
+        data?.termsAndCondition ? data?.termsAndCondition : "",
+      );
     },
     [id],
   );
 
   useEffect(() => {
-    if (id) return
+    if (id) return;
     if (salesOrderId && singleSaleOrderData?.data) {
       syncFormWithDbForOrder(singleSaleOrderData.data);
     }
-  }, [isSingleorderFetching, isSingleorderLoading, salesOrderId, syncFormWithDbForOrder, singleSaleOrderData]);
-
-
-
+  }, [
+    isSingleorderFetching,
+    isSingleorderLoading,
+    salesOrderId,
+    syncFormWithDbForOrder,
+    singleSaleOrderData,
+  ]);
 
   useEffect(() => {
     customerRef.current?.focus();
@@ -280,10 +336,12 @@ const SalesDeliveryForm = ({
     return supplierData?.data?.City?.state?.name !== "TAMILNADU";
   }, [supplierData]);
 
+  const filteredItems = useMemo(
+    () => items.filter((i) => i.styleItemId),
+    [items],
+  );
 
-  const filteredItems = useMemo(() => items.filter((i) => i.styleItemId), [items]);
-
-  const isDeliveryQty = filteredItems?.some((i) => i.deliveryQty > 0)
+  const isDeliveryQty = filteredItems?.some((i) => i.deliveryQty > 0);
 
   const enrichedData = useMemo(() => {
     if (!filteredItems.length)
@@ -295,27 +353,39 @@ const SalesDeliveryForm = ({
         slabBreakup: [],
         roundOff: 0,
       };
-    return calculateTaxWithHSNBreakupAndInsertIntoPoItems(filteredItems, isSupplierOutside, discountType, discountValue, (conversionType === "DOZEN" && isDeliveryQty) ? true : false,
+    return calculateTaxWithHSNBreakupAndInsertIntoPoItems(
+      filteredItems,
+      isSupplierOutside,
+      discountType,
+      discountValue,
+      conversionType === "DOZEN" && isDeliveryQty ? true : false,
       "deliveryQty",
       deliveryTaxValue,
       deliveryTaxType,
     );
-  }, [filteredItems, isSupplierOutside, discountType, discountValue, conversionType, deliveryTaxValue, deliveryTaxType]);
+  }, [
+    filteredItems,
+    isSupplierOutside,
+    discountType,
+    discountValue,
+    conversionType,
+    deliveryTaxValue,
+    deliveryTaxType,
+  ]);
 
-  console.log(filteredItems, "filteredItems")
-  console.log(enrichedData, "enrichedData")
+  console.log(filteredItems, "filteredItems");
+  console.log(enrichedData, "enrichedData");
 
-  const amount = !isCustomerExport ? enrichedData?.net : (enrichedData.items?.reduce(
-    (sum, item) =>
-      sum + (parseFloat(item.amount) || 0),
-    0,
-  ) || 0) - (enrichedData.itemDiscount +
-    enrichedData.overallDiscount >
-    0
-    ? enrichedData.itemDiscount +
-    enrichedData.overallDiscount
-    : 0) + (parseFloat(carriageFinalAmt) || 0)
-
+  const amount = !isCustomerExport
+    ? enrichedData?.net
+    : (enrichedData.items?.reduce(
+        (sum, item) => sum + (parseFloat(item.amount) || 0),
+        0,
+      ) || 0) -
+      (enrichedData.itemDiscount + enrichedData.overallDiscount > 0
+        ? enrichedData.itemDiscount + enrichedData.overallDiscount
+        : 0) +
+      (parseFloat(carriageFinalAmt) || 0);
 
   const data = {
     userId,
@@ -353,7 +423,9 @@ const SalesDeliveryForm = ({
     carriageTax,
     netAmout,
     deliveryTo,
-    dispatchThrough
+    dispatchThrough,
+    storeId: parseInt(storeId),
+    locationId: parseInt(locationId),
   };
 
   useEffect(() => {
@@ -380,7 +452,6 @@ const SalesDeliveryForm = ({
         errors.push(`Row ${index + 1}: UOM is required`);
       }
 
-
       const key = `${item.styleItemId}_${item.uomId}_${item.itemGroupId}`;
       if (seen.has(key)) {
         errors.push(`Row ${index + 1}: Duplicate item found`);
@@ -391,38 +462,49 @@ const SalesDeliveryForm = ({
         let sizeSum = 0;
         item.styleBreakup.forEach((style, styleIndex) => {
           if (!style.styleId) {
-            errors.push(`Row ${index + 1}, Style Row ${styleIndex + 1}: Style is required`);
+            errors.push(
+              `Row ${index + 1}, Style Row ${styleIndex + 1}: Style is required`,
+            );
           }
 
           if (style.sizeBreakup?.length) {
             const sizeSeen = new Set();
             style.sizeBreakup.forEach((size, sizeIndex) => {
               if (!size.sizeId) {
-                errors.push(`Row ${index + 1}, Style ${styleIndex + 1}, Size Row ${sizeIndex + 1}: Size is required`);
+                errors.push(
+                  `Row ${index + 1}, Style ${styleIndex + 1}, Size Row ${sizeIndex + 1}: Size is required`,
+                );
               }
 
               const qty = Number(size.deliveryQty || 0);
               sizeSum += qty;
 
               if (qty <= 0) {
-                errors.push(`Row ${index + 1}, Style ${styleIndex + 1}, Size Row ${sizeIndex + 1}: DeliveryQty must be greater than 0`);
+                errors.push(
+                  `Row ${index + 1}, Style ${styleIndex + 1}, Size Row ${sizeIndex + 1}: DeliveryQty must be greater than 0`,
+                );
               }
 
               if (size.sizeId) {
                 if (sizeSeen.has(size.sizeId)) {
-                  errors.push(`Row ${index + 1}, Style ${styleIndex + 1}: Duplicate size found`);
+                  errors.push(
+                    `Row ${index + 1}, Style ${styleIndex + 1}: Duplicate size found`,
+                  );
                 } else {
                   sizeSeen.add(size.sizeId);
                 }
               }
             });
           } else {
-            errors.push(`Row ${index + 1}, Style Row ${styleIndex + 1}: Size Breakup is required`);
+            errors.push(
+              `Row ${index + 1}, Style Row ${styleIndex + 1}: Size Breakup is required`,
+            );
           }
         });
-
       } else {
-        errors.push(`Row ${index + 1}: Style Breakup is required for Order Qty`);
+        errors.push(
+          `Row ${index + 1}: Style Breakup is required for Order Qty`,
+        );
       }
       if (isCustomerExport && !loadingId) {
         errors.push(`Loading Port is required`);
@@ -435,7 +517,6 @@ const SalesDeliveryForm = ({
 
     return errors;
   };
-
 
   const handleSave = async (pendingAction = null) => {
     if (!customerId) {
@@ -534,16 +615,18 @@ const SalesDeliveryForm = ({
       (!isCustomerExport
         ? enrichedData.net
         : (enrichedData.items?.reduce(
-          (sum, item) => sum + (parseFloat(item.amount) || 0),
-          0,
-        ) || 0) -
-        (enrichedData.itemDiscount + enrichedData.overallDiscount > 0
-          ? enrichedData.itemDiscount + enrichedData.overallDiscount
-          : 0)) +
-      (parseFloat(carriageFinalAmt) || 0)
-      ;
-
-    console.log(parseFloat(netAmout) !== parseFloat(expectedNetAmount), parseFloat(netAmout), "netAmout", parseFloat(expectedNetAmount))
+            (sum, item) => sum + (parseFloat(item.amount) || 0),
+            0,
+          ) || 0) -
+          (enrichedData.itemDiscount + enrichedData.overallDiscount > 0
+            ? enrichedData.itemDiscount + enrichedData.overallDiscount
+            : 0)) + (parseFloat(carriageFinalAmt) || 0);
+    console.log(
+      parseFloat(netAmout) !== parseFloat(expectedNetAmount),
+      parseFloat(netAmout),
+      "netAmout",
+      parseFloat(expectedNetAmount),
+    );
 
     if (deliveryType == "AGAINST_INVOICE") {
       if (parseFloat(netAmout) !== parseFloat(expectedNetAmount)) {
@@ -556,7 +639,6 @@ const SalesDeliveryForm = ({
         return;
       }
     }
-
 
     try {
       let savedId = id;
@@ -574,8 +656,7 @@ const SalesDeliveryForm = ({
             customerRef.current?.focus();
           },
         });
-        invalidateTagsDispatch()
-
+        invalidateTagsDispatch();
       } else {
         const res = await addData(data).unwrap();
         savedId = res?.data?.id;
@@ -591,7 +672,7 @@ const SalesDeliveryForm = ({
               customerRef.current?.focus();
             },
           });
-          invalidateTagsDispatch()
+          invalidateTagsDispatch();
 
           setReadOnly(true);
           dispatchInvalidate();
@@ -607,9 +688,8 @@ const SalesDeliveryForm = ({
 
       if (pendingAction === "new") onNew();
       else if (pendingAction === "close") onClose();
-
     } catch (error) {
-      console.log(error, ":error")
+      console.log(error, ":error");
       Swal.fire({
         title: "Error",
         text: error?.message || "Failed to save Sales Delivery",
@@ -665,7 +745,7 @@ const SalesDeliveryForm = ({
           ...item,
           dozen: dozen ? dozen.toFixed(2) : "",
           amount:
-            (conversionType === "DOZEN" && isDeliveryQty)
+            conversionType === "DOZEN" && isDeliveryQty
               ? dozen && price
                 ? (dozen * price).toFixed(2)
                 : ""
@@ -679,11 +759,6 @@ const SalesDeliveryForm = ({
 
   const actionButtonClass =
     "px-3 py-2 rounded-md flex items-center justify-center text-sm text-white transition";
-
-
-
-
-
 
   const totalQty = items?.reduce(
     (sum, item) => sum + (parseFloat(item.deliveryQty) || 0),
@@ -703,8 +778,9 @@ const SalesDeliveryForm = ({
           Other Details
         </span>
         <svg
-          className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${accordionOpen ? "rotate-180" : ""
-            }`}
+          className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${
+            accordionOpen ? "rotate-180" : ""
+          }`}
           fill="none"
           stroke="currentColor"
           strokeWidth="2"
@@ -720,9 +796,8 @@ const SalesDeliveryForm = ({
 
       {accordionOpen && (
         <div className="px-3 pb-2 border-t border-slate-100">
-
           <div className="flex flex-wrap gap-2 gap-x-4">
-            <div className="w-60">
+            <div className="w-36">
               <DropdownInput
                 name="Receipt Basis"
                 options={receiptTypes}
@@ -961,7 +1036,6 @@ const SalesDeliveryForm = ({
                 readOnly={readOnly}
               />
             )}
-
           </div>
         </div>
       )}
@@ -978,7 +1052,11 @@ const SalesDeliveryForm = ({
           </h2>
           <div className="grid grid-cols-2 gap-2">
             <div className="w-36">
-              <TextInput name="Sales Delivery No" value={docId} disabled={true} />
+              <TextInput
+                name="Sales Delivery No"
+                value={docId}
+                disabled={true}
+              />
             </div>
             <div className="w-28">
               <DateInputNew
@@ -990,8 +1068,6 @@ const SalesDeliveryForm = ({
                 type="date"
               />
             </div>
-
-
           </div>
         </div>
 
@@ -1001,13 +1077,11 @@ const SalesDeliveryForm = ({
             Customer Details
           </h2>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-            <div className="md:col-span-1">
+            <div className="md:col-span-2">
               <DropdownWithModal
                 name="Sale Order No"
                 options={dropDownListObject(
-                  id
-                    ? salesOrderData?.data
-                    : salesOrderData?.data,
+                  id ? salesOrderData?.data : salesOrderData?.data,
                   "docId",
                   "id",
                 )}
@@ -1027,8 +1101,8 @@ const SalesDeliveryForm = ({
                   id
                     ? customerList?.data?.filter((item) => item?.isCustomer)
                     : customerList?.data?.filter(
-                      (item) => item?.active && item?.isCustomer,
-                    ),
+                        (item) => item?.active && item?.isCustomer,
+                      ),
                   "name",
                   "id",
                 )}
@@ -1045,7 +1119,7 @@ const SalesDeliveryForm = ({
               />
             </div>
 
-            <div className="md:col-span-1">
+            {/* <div className="md:col-span-1">
               <TextInput
                 name="Contact Person"
                 value={findFromList(
@@ -1055,7 +1129,7 @@ const SalesDeliveryForm = ({
                 )}
                 disabled={true}
               />
-            </div>
+            </div> */}
           </div>
         </div>
         <div className="w-fit border border-slate-200 p-1.5 bg-white rounded-md shadow-sm">
@@ -1063,7 +1137,6 @@ const SalesDeliveryForm = ({
             Delivery Details
           </h2>
           <div className="grid grid-cols-4  gap-2">
-
             <div className="md:col-span-2">
               <DropdownWithModal
                 name="Delivery To"
@@ -1071,8 +1144,8 @@ const SalesDeliveryForm = ({
                   id
                     ? customerList?.data?.filter((item) => item?.isCustomer)
                     : customerList?.data?.filter(
-                      (item) => item?.active && item?.isCustomer,
-                    ),
+                        (item) => item?.active && item?.isCustomer,
+                      ),
                   "name",
                   "id",
                 )}
@@ -1090,11 +1163,7 @@ const SalesDeliveryForm = ({
             </div>
             <TextInput
               name="GST No"
-              value={findFromList(
-                deliveryTo,
-                customerList?.data,
-                "gstNo",
-              )}
+              value={findFromList(deliveryTo, customerList?.data, "gstNo")}
               disabled={true}
             />
             <TextInput
@@ -1106,20 +1175,64 @@ const SalesDeliveryForm = ({
               )}
               disabled={true}
             />
-
           </div>
         </div>
-
+        <div className="w-[20vw] border border-slate-200 p-1.5 bg-white rounded-md shadow-sm">
+          <h2 className="text-[10px] font-bold text-gray-500 mb-1 uppercase border-b pb-0.5">
+            Store Details
+          </h2>
+          <div className="grid grid-cols-4  gap-2">
+            <div className="col-span-2">
+              <DropdownInput
+                name="Branch"
+                options={
+                  branchList
+                    ? dropDownListObject(
+                        id
+                          ? branchList
+                          : branchList?.filter((item) => item.active),
+                        "branchName",
+                        "id",
+                      )
+                    : []
+                }
+                value={locationId}
+                setValue={(value) => {
+                  setLocationId(value);
+                  setStoreId("");
+                }}
+                required={true}
+                readOnly={id}
+                // autoFocus={true}
+              />
+            </div>
+            <div className="col-span-2">
+              <DropdownWithModal
+                name="Location"
+                options={dropDownListObject(
+                  id
+                    ? storeOptions
+                    : storeOptions?.filter((item) => item?.active),
+                  "storeName",
+                  "id",
+                )}
+                value={storeId}
+                setValue={setStoreId}
+                required={true}
+                readOnly={readOnly}
+                className={`w-[150px]`}
+                // disabled={childRecord.current > 0}
+                addNewLabel="+ Add New Location"
+                childComponent={LocationMaster}
+                addNewModalWidth="w-[40%] h-[48%]"
+                disabled={id}
+              />
+            </div>
+          </div>
+        </div>
       </div>
-      <div>
-        {shippingAccordion}
-
-      </div>
-
+      <div>{shippingAccordion}</div>
     </>
-
-
-
   );
 
   const footerContent = (
@@ -1177,28 +1290,26 @@ const SalesDeliveryForm = ({
           },
           ...(isCustomerExport
             ? [
-              {
-                key: "carriageCharge",
-                label: "Carraige Charges",
-                value: `${isCurrencySymbol ? isCurrencySymbol : ""} ${carriageCharge}`,
-                summaryColumn: "right",
-                emphasized: true,
-              },
-            ]
+                {
+                  key: "carriageCharge",
+                  label: "Carraige Charges",
+                  value: `${isCurrencySymbol ? isCurrencySymbol : ""} ${carriageCharge}`,
+                  summaryColumn: "right",
+                  emphasized: true,
+                },
+              ]
             : []),
           ...(isCumInvoice
             ? [
-              {
-                key: "netAmount",
-                label: "Net Amount",
-                value: `${enrichedData.net?.toFixed(2)}`,
-                summaryColumn: "right",
-                emphasized: true,
-              },
-            ]
+                {
+                  key: "netAmount",
+                  label: "Net Amount",
+                  value: `${enrichedData.net?.toFixed(2)}`,
+                  summaryColumn: "right",
+                  emphasized: true,
+                },
+              ]
             : []),
-
-
         ]}
       />
       <div className="flex flex-col md:flex-row gap-2 justify-between mt-4">
@@ -1275,7 +1386,7 @@ const SalesDeliveryForm = ({
     </>
   );
 
-  console.log(items, "itemsitems")
+  console.log(items, "itemsitems");
 
   return (
     <>
@@ -1312,7 +1423,9 @@ const SalesDeliveryForm = ({
             bankList={bankList}
             currencyCodeProp={currencyCode}
             currencySymbolProp={isCurrencySymbol}
-            title={isCumInvoice ? "DELIVERY CHALLAN CUM INVOICE" : "DELIVERY CHALLAN"}
+            title={
+              isCumInvoice ? "DELIVERY CHALLAN CUM INVOICE" : "DELIVERY CHALLAN"
+            }
             docLabel="DC"
             showAmount={isCumInvoice}
           />
@@ -1360,11 +1473,11 @@ const SalesDeliveryForm = ({
                   readOnly: readOnly || childRecord,
                   ref: requirementRef,
                   hasTemplate: true,
-                  options: termsList?.data?.map(term => ({
+                  options: termsList?.data?.map((term) => ({
                     value: term.description,
                     label: term.name,
-                    templateText: term.description
-                  }))
+                    templateText: term.description,
+                  })),
                 },
                 {
                   title: "Remarks",
@@ -1379,7 +1492,6 @@ const SalesDeliveryForm = ({
               }
               sectionColClass="md:col-span-4"
               summaryColClass="md:col-span-4"
-
               totalsRows={[
                 {
                   key: "summary_grid",
@@ -1388,10 +1500,10 @@ const SalesDeliveryForm = ({
                   renderValue: () => {
                     const taxTotals = !isCustomerExport
                       ? (enrichedData.slabBreakup || []).reduce((acc, curr) => {
-                        const type = curr?.tax?.split(" ")[0];
-                        acc[type] = (acc[type] || 0) + curr.amount;
-                        return acc;
-                      }, {})
+                          const type = curr?.tax?.split(" ")[0];
+                          acc[type] = (acc[type] || 0) + curr.amount;
+                          return acc;
+                        }, {})
                       : {};
 
                     return (
@@ -1410,7 +1522,7 @@ const SalesDeliveryForm = ({
                                   enrichedData.overallDiscount >
                                   0
                                   ? enrichedData.itemDiscount +
-                                  enrichedData.overallDiscount
+                                      enrichedData.overallDiscount
                                   : 0,
                                 currencyCode || isCurrencySymbol,
                               )}
@@ -1432,10 +1544,12 @@ const SalesDeliveryForm = ({
                           </div>
 
                           {taxTotals.CGST !== undefined &&
-                            taxTotals.SGST !== undefined ? (
+                          taxTotals.SGST !== undefined ? (
                             <div className="flex items-center justify-between w-full max-w-[210px]">
                               <div className="flex items-center gap-1">
-                                <span className="text-slate-800 w-[32px]">CGST</span>
+                                <span className="text-slate-800 w-[32px]">
+                                  CGST
+                                </span>
                                 <span className="text-slate-800">:</span>
                                 <span className="font-medium text-slate-800">
                                   {formatCurrencyAmount(
@@ -1445,7 +1559,9 @@ const SalesDeliveryForm = ({
                                 </span>
                               </div>
                               <div className="flex items-center gap-1">
-                                <span className="text-slate-800 w-[32px]">SGST</span>
+                                <span className="text-slate-800 w-[32px]">
+                                  SGST
+                                </span>
                                 <span className="text-slate-800">:</span>
                                 <span className="font-medium text-slate-800 text-right">
                                   {formatCurrencyAmount(
@@ -1504,16 +1620,16 @@ const SalesDeliveryForm = ({
                                 !isCustomerExport
                                   ? enrichedData.net
                                   : (enrichedData.items?.reduce(
-                                    (sum, item) =>
-                                      sum + (parseFloat(item.amount) || 0),
-                                    0,
-                                  ) || 0) -
-                                  (enrichedData.itemDiscount +
-                                    enrichedData.overallDiscount >
-                                    0
-                                    ? enrichedData.itemDiscount +
-                                    enrichedData.overallDiscount
-                                    : 0),
+                                      (sum, item) =>
+                                        sum + (parseFloat(item.amount) || 0),
+                                      0,
+                                    ) || 0) -
+                                      (enrichedData.itemDiscount +
+                                        enrichedData.overallDiscount >
+                                      0
+                                        ? enrichedData.itemDiscount +
+                                          enrichedData.overallDiscount
+                                        : 0),
                                 currencyCode || isCurrencySymbol,
                               )}
                             </span>
@@ -1527,11 +1643,11 @@ const SalesDeliveryForm = ({
                             <span className="font-medium text-slate-800 text-right w-[65px]">
                               {isCurrencySymbol ? isCurrencySymbol : ""}{" "}
                               {!isNaN(parseFloat(carriageFinalAmt)) &&
-                                carriageFinalAmt !== ""
+                              carriageFinalAmt !== ""
                                 ? formatCurrencyAmount(
-                                  carriageFinalAmt,
-                                  currencyCode || isCurrencySymbol,
-                                )
+                                    carriageFinalAmt,
+                                    currencyCode || isCurrencySymbol,
+                                  )
                                 : "0.00"}
                             </span>
                           </div>
@@ -1547,16 +1663,17 @@ const SalesDeliveryForm = ({
                                 (!isCustomerExport
                                   ? enrichedData.net
                                   : (enrichedData.items?.reduce(
-                                    (sum, item) =>
-                                      sum + (parseFloat(item.amount) || 0),
-                                    0,
-                                  ) || 0) -
-                                  (enrichedData.itemDiscount +
-                                    enrichedData.overallDiscount >
+                                      (sum, item) =>
+                                        sum + (parseFloat(item.amount) || 0),
+                                      0,
+                                    ) || 0) -
+                                    (enrichedData.itemDiscount +
+                                      enrichedData.overallDiscount >
                                     0
-                                    ? enrichedData.itemDiscount +
-                                    enrichedData.overallDiscount
-                                    : 0)) + (parseFloat(carriageFinalAmt) || 0),
+                                      ? enrichedData.itemDiscount +
+                                        enrichedData.overallDiscount
+                                      : 0)) +
+                                  (parseFloat(carriageFinalAmt) || 0),
                                 currencyCode || isCurrencySymbol,
                               )}
                             </span>
@@ -1640,27 +1757,25 @@ const SalesDeliveryForm = ({
                   <FiEye className="w-4 h-4 mr-2" />
                   View Summary
                 </button>
-
               </div>
 
               <div className="flex gap-2 flex-wrap">
-                {id &&
-                  (
-                    <button
-                      onClick={() => {
-                        // if (qrRef.current) {
-                        //   setQrCodeDataUrl(
-                        //     qrRef.current.toDataURL("image/png"),
-                        //   );
-                        // }
-                        setPrintModalOpen(true);
-                      }}
-                      className="bg-slate-600 text-white px-2 py-1 rounded hover:bg-slate-700 flex items-center text-xs"
-                    >
-                      <FiFileText className="w-4 h-4 mr-2" />
-                      PDF Export
-                    </button>
-                  )}
+                {id && (
+                  <button
+                    onClick={() => {
+                      // if (qrRef.current) {
+                      //   setQrCodeDataUrl(
+                      //     qrRef.current.toDataURL("image/png"),
+                      //   );
+                      // }
+                      setPrintModalOpen(true);
+                    }}
+                    className="bg-slate-600 text-white px-2 py-1 rounded hover:bg-slate-700 flex items-center text-xs"
+                  >
+                    <FiFileText className="w-4 h-4 mr-2" />
+                    PDF Export
+                  </button>
+                )}
                 {!id ||
                   (readOnly && (
                     <button
