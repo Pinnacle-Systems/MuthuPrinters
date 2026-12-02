@@ -136,8 +136,8 @@ async function getOne(id) {
             ...data,
             SalesReturnItems: data.SalesReturnItems.map((item) => ({
                 ...item,
-                returnQty: item.SalesReturnStyleBreakup.reduce((acc, size) => acc + size.SalesReturnSizeBreakup.reduce((acc1, size1) => acc1 + size1.returnQty, 0), 0),
-                salesDeliveryQty: item.SalesReturnStyleBreakup.reduce((acc, size) => acc + size.SalesReturnSizeBreakup.reduce((acc1, size1) => acc1 + size1.qty, 0), 0),
+                returnQty: item.SalesReturnStyleBreakup.reduce((acc, size) => acc + size.SalesReturnSizeBreakup.reduce((acc1, size1) => acc1 + (Number(size1.returnQty) || 0), 0), 0),
+                salesDeliveryQty: item.SalesReturnStyleBreakup.reduce((acc, size) => acc + size.SalesReturnSizeBreakup.reduce((acc1, size1) => acc1 + (Number(size1.qty) || 0), 0), 0),
                 styleBreakup: item.SalesReturnStyleBreakup.map((size) => ({
                     ...size,
                     sizeBreakup: size.SalesReturnSizeBreakup?.map((breakup) => ({
@@ -145,7 +145,7 @@ async function getOne(id) {
                         deliveryQty: breakup?.qty,
                         alreadyReturnQty: breakup.SalesSizeBreakup?.SalesReturnSizeBreakup
                             ?.filter((i) => i?.id !== breakup?.id)
-                            ?.reduce((acc, size) => parseInt(acc) + parseInt(size.returnQty || 0), 0)
+                            ?.reduce((acc, size) => Number(acc) + (Number(size.returnQty) || 0), 0)
                     })),
                 })),
             })),
@@ -311,8 +311,8 @@ async function create(body) {
                                             ? {
                                                 create: st.sizeBreakup.map((s) => ({
                                                     sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                                                    qty: s.deliveryQty ? String(s.deliveryQty) : null,
-                                                    returnQty: s.returnQty ? String(s.returnQty) : null,
+                                                    qty: s.deliveryQty !== undefined && s.deliveryQty !== null && s.deliveryQty !== "" && !isNaN(parseFloat(s.deliveryQty)) ? parseFloat(s.deliveryQty) : null,
+                                                    returnQty: s.returnQty !== undefined && s.returnQty !== null && s.returnQty !== "" && !isNaN(parseFloat(s.returnQty)) ? parseFloat(s.returnQty) : null,
                                                     salesSizeBreakupId: s.id ? parseInt(s.id) : null,
 
                                                 }))
@@ -504,8 +504,8 @@ async function update(id, body, files) {
                                                 ? {
                                                     create: st.sizeBreakup.map((s) => ({
                                                         sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                                                        qty: s.qty ? String(s.qty) : null,
-                                                        returnQty: s.returnQty ? String(s.returnQty) : null,
+                                                        qty: s.qty !== undefined && s.qty !== null && s.qty !== "" && !isNaN(parseFloat(s.qty)) ? parseFloat(s.qty) : null,
+                                                        returnQty: s.returnQty !== undefined && s.returnQty !== null && s.returnQty !== "" && !isNaN(parseFloat(s.returnQty)) ? parseFloat(s.returnQty) : null,
                                                         salesSizeBreakupId: s.salesSizeBreakupId ? parseInt(s.salesSizeBreakupId) : null,
 
                                                     }))
@@ -541,8 +541,8 @@ async function update(id, body, files) {
                                             ? {
                                                 create: st.sizeBreakup.map((s) => ({
                                                     sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                                                    qty: s.qty ? String(s.qty) : null,
-                                                    returnQty: s.returnQty ? String(s.returnQty) : null,
+                                                    qty: s.qty !== undefined && s.qty !== null && s.qty !== "" && !isNaN(parseFloat(s.qty)) ? parseFloat(s.qty) : null,
+                                                    returnQty: s.returnQty !== undefined && s.returnQty !== null && s.returnQty !== "" && !isNaN(parseFloat(s.returnQty)) ? parseFloat(s.returnQty) : null,
                                                     salesSizeBreakupId: s.id ? parseInt(s.id) : null,
 
                                                 }))

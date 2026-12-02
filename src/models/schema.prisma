@@ -977,7 +977,7 @@ model SalesReturnItems {
   trackingType            String?
   labelWidth              String?
   dozen                   Float?
-  orderQty                String?
+  orderQty                Float?
   Stock                   Stock?
   SalesReturnStyleBreakup SalesReturnStyleBreakup[]
 }
@@ -997,8 +997,8 @@ model SalesReturnSizeBreakup {
   SalesReturnStyleBreakup   SalesReturnStyleBreakup? @relation(fields: [salesReturnStyleBreakupId], references: [id], onDelete: Cascade)
   Size                      Size?                    @relation(fields: [sizeId], references: [id])
   sizeId                    Int?
-  qty                       String?
-  returnQty                 String?
+  qty                       Float?
+  returnQty                 Float?
   SalesSizeBreakup          SalesSizeBreakup?        @relation(fields: [salesSizeBreakupId], references: [id], onDelete: Cascade)
   salesSizeBreakupId        Int?
 }
@@ -2989,7 +2989,7 @@ model SalesDelivery {
   Delivery               City?               @relation("delivery", fields: [deliveryId], references: [id])
   deliveryId             Int?
   carriageTax            Float?
-  netAmount              String?
+  netAmount              Float?
   dispatchThrough        String?
 
   salesDeliveryItems SalesDeliveryItems[]
@@ -3024,7 +3024,7 @@ model SalesDeliveryItems {
   trackingType      String?
   labelWidth        String?
   dozen             Float?
-  orderQty          String?
+  orderQty          Float?
   SalesStyleBreakup SalesStyleBreakup[]
 }
 
@@ -3410,7 +3410,7 @@ model SalesBillEntry {
   carriageTax         Float?
   bankId              Int?
   Bank                Bank?                 @relation(fields: [bankId], references: [id])
-  netAmount           String?
+  netAmount           Float?
   Ledger              Ledger[]
   SalesBillEntryItems SalesBillEntryItems[]
 }

@@ -225,11 +225,7 @@ async function getOne(id) {
 
     include: {
       Customer: true,
-      _count: {
-        select: {
-          SalesReturn: true,
-        },
-      },
+
       Branch: true,
 
       OrderEntry: true,
@@ -286,7 +282,7 @@ async function getOne(id) {
           (acc, size) =>
             acc +
             size.SalesSizeBreakup.reduce(
-              (acc1, size1) => acc1 + size1.deliveryQty,
+              (acc1, size1) => acc1 + (Number(size1.deliveryQty) || 0),
               0,
             ),
           0,
@@ -294,7 +290,10 @@ async function getOne(id) {
         orderQty: item.SalesStyleBreakup.reduce(
           (acc, size) =>
             acc +
-            size.SalesSizeBreakup.reduce((acc1, size1) => acc1 + size1.qty, 0),
+            size.SalesSizeBreakup.reduce(
+              (acc1, size1) => acc1 + (Number(size1.qty) || 0),
+              0,
+            ),
           0,
         ),
         styleBreakup: item.SalesStyleBreakup.map((size) => ({
@@ -513,7 +512,6 @@ async function create(body) {
         deliveryTaxValue: deliveryTaxValue
           ? parseFloat(deliveryTaxValue)
           : null,
-        salesOrderId: salesOrderId ? parseInt(salesOrderId) : null,
         locationId: locationId ? parseInt(locationId) : null,
         storeId: storeId ? parseInt(storeId) : null,
         currencyId: currencyId ? parseInt(currencyId) : null,
@@ -524,7 +522,13 @@ async function create(body) {
         conversionType: conversionType ? conversionType : "DOZEN",
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmout ? netAmout : null,
+        netAmount:
+          netAmout !== undefined &&
+          netAmout !== null &&
+          netAmout !== "" &&
+          !isNaN(parseFloat(netAmout))
+            ? parseFloat(netAmout)
+            : null,
         deliveryTo: deliveryTo ? parseInt(deliveryTo) : null,
         dispatchThrough: dispatchThrough ? dispatchThrough : null,
         salesDeliveryItems: {
@@ -609,6 +613,56 @@ async function create(body) {
 // UPDATE
 // ─────────────────────────────────────────────────────────────
 
+function buildUpdateItemData(item, isNewItem) {
+  const styleBreakupCreate =
+    item?.styleBreakup?.length > 0
+      ? item.styleBreakup.map((st) => ({
+          styleId: st.styleId ? parseInt(st.styleId) : null,
+          SalesSizeBreakup:
+            st?.sizeBreakup?.length > 0
+              ? {
+                  create: st.sizeBreakup.map((s) => ({
+                    sizeId: s.sizeId ? parseInt(s.sizeId) : null,
+                    qty: s.qty ? String(s.qty) : null,
+                    deliveryQty: s.deliveryQty ? String(s.deliveryQty) : null,
+                    salesOrderSizeBreakupId: s.salesOrderSizeBreakupId
+                      ? parseInt(s.salesOrderSizeBreakupId)
+                      : isNewItem && s.id
+                        ? parseInt(s.id)
+                        : null,
+                  })),
+                }
+              : undefined,
+        }))
+      : [];
+
+  return {
+    styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
+    itemGroupId: item?.itemGroupId ? parseInt(item.itemGroupId) : null,
+    itemSubGroupId: item?.itemSubGroupId
+      ? parseInt(item?.itemSubGroupId)
+      : null,
+    labelWidth: item?.labelWidth ?? "",
+    hsnId: item.hsnId ? parseInt(item.hsnId) : null,
+    uomId: item.uomId ? parseInt(item.uomId) : null,
+    qty: item.deliveryQty ? parseFloat(item.deliveryQty) : null,
+    price: item.price ? parseFloat(item.price) : null,
+    amount: item.amount ? parseFloat(item.amount) : null,
+    discountType: item.discountType,
+    discountValue: item.discountValue ? parseFloat(item.discountValue) : null,
+    taxPercent: item.taxPercent ? parseFloat(item.taxPercent) : null,
+    trackingType: item.trackingType,
+    SalesStyleBreakup: isNewItem
+      ? styleBreakupCreate.length > 0
+        ? { create: styleBreakupCreate }
+        : undefined
+      : {
+          deleteMany: {},
+          create: styleBreakupCreate,
+        },
+  };
+}
+
 async function update(id, body, files) {
   const {
     userId,
@@ -681,7 +735,7 @@ async function update(id, body, files) {
       const baseStock = {
         branchId: branchId ? parseInt(branchId) : null,
         orderId: orderId ? parseInt(orderId) : null,
-        createdById: userId ? parseInt(userId) : null,
+        updatedById: userId ? parseInt(userId) : null,
         inOrOut: "Out",
         processName: "Sales",
         styleItemId: item?.styleItemId ? parseInt(item.styleItemId) : null,
@@ -809,64 +863,32 @@ async function update(id, body, files) {
         conversionType: conversionType ? conversionType : "DOZEN",
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmout ? netAmout : null,
+        netAmount:
+          netAmout !== undefined &&
+          netAmout !== null &&
+          netAmout !== "" &&
+          !isNaN(parseFloat(netAmout))
+            ? parseFloat(netAmout)
+            : null,
         deliveryTo: deliveryTo ? parseInt(deliveryTo) : null,
         dispatchThrough: dispatchThrough ? dispatchThrough : null,
         locationId: locationId ? parseInt(locationId) : null,
         storeId: storeId ? parseInt(storeId) : null,
         salesDeliveryItems: {
           deleteMany: incomingItemIds.length
-            ? { id: { in: incomingItemIds } }
+            ? { id: { notIn: incomingItemIds } }
             : {},
 
-          create: parsedItems
+          update: parsedItems
             .filter((item) => item.id)
             .map((item) => ({
-              styleItemId: item.styleItemId ? parseInt(item.styleItemId) : null,
-              itemGroupId: item?.itemGroupId
-                ? parseInt(item.itemGroupId)
-                : null,
-              itemSubGroupId: item?.itemSubGroupId
-                ? parseInt(item?.itemSubGroupId)
-                : null,
-              labelWidth: item?.labelWidth ?? "",
-              hsnId: item.hsnId ? parseInt(item.hsnId) : null,
-              uomId: item.uomId ? parseInt(item.uomId) : null,
-
-              qty: item.deliveryQty ? parseFloat(item.deliveryQty) : null,
-              price: item.price ? parseFloat(item.price) : null,
-              amount: item.amount ? parseFloat(item.amount) : null,
-              discountType: item.discountType,
-              discountValue: item.discountValue
-                ? parseFloat(item.discountValue)
-                : null,
-              taxPercent: item.taxPercent ? parseFloat(item.taxPercent) : null,
-              trackingType: item.trackingType,
-              SalesStyleBreakup:
-                item?.styleBreakup?.length > 0
-                  ? {
-                      create: item.styleBreakup.map((st) => ({
-                        styleId: st.styleId ? parseInt(st.styleId) : null,
-                        SalesSizeBreakup:
-                          st?.sizeBreakup?.length > 0
-                            ? {
-                                create: st.sizeBreakup.map((s) => ({
-                                  sizeId: s.sizeId ? parseInt(s.sizeId) : null,
-                                  qty: s.qty ? String(s.qty) : null,
-                                  deliveryQty: s.deliveryQty
-                                    ? String(s.deliveryQty)
-                                    : null,
-                                  salesOrderSizeBreakupId:
-                                    s.salesOrderSizeBreakupId
-                                      ? parseInt(s.salesOrderSizeBreakupId)
-                                      : null,
-                                })),
-                              }
-                            : undefined,
-                      })),
-                    }
-                  : undefined,
+              where: { id: parseInt(item.id) },
+              data: buildUpdateItemData(item, false),
             })),
+
+          create: parsedItems
+            .filter((item) => !item.id)
+            .map((item) => buildUpdateItemData(item, true)),
         },
       },
     });
@@ -900,7 +922,7 @@ async function update(id, body, files) {
           LedgerType: "Customer",
           creditOrDebit: "Debit",
           partyId: customerId ? parseInt(customerId) : null,
-          amount: amount ? parseFloat(amount) : null,
+          amount: netAmout ? parseFloat(netAmout) : null,
           dcDate: docDate ? new Date(docDate) : null,
           currencyId: currencyId ? parseInt(currencyId) : null,
           salesDeliveryId: data?.id ? parseInt(data.id) : null,

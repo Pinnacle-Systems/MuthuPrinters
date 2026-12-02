@@ -528,6 +528,24 @@ const SalesDeliveryForm = ({
       });
       return;
     }
+    if (!locationId) {
+      Swal.fire({
+        title: "Warning",
+        text: "Please select a Branch.",
+        icon: "warning",
+        confirmButtonColor: "#3085d6",
+      });
+      return;
+    }
+    if (!storeId) {
+      Swal.fire({
+        title: "Warning",
+        text: "Please select a Location.",
+        icon: "warning",
+        confirmButtonColor: "#3085d6",
+      });
+      return;
+    }
     if (isCumInvoice && !payTermId) {
       Swal.fire({
         title: "Warning",
@@ -1783,7 +1801,6 @@ const SalesDeliveryForm = ({
                       onClick={() =>
                         hasPermission(() => setReadOnly(false), "edit")
                       }
-                      disabled={readOnly}
                     >
                       <FiEdit2 className="w-4 h-4 mr-2" />
                       Edit

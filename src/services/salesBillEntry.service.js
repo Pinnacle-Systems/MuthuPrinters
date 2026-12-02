@@ -581,7 +581,7 @@ async function create(body) {
         carriageCharge: carriageCharge ? parseFloat(carriageCharge) : null,
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmount ? String(netAmount) : null,
+        netAmount: netAmount !== undefined && netAmount !== null && netAmount !== "" && !isNaN(parseFloat(netAmount)) ? parseFloat(netAmount) : null,
         deliveryTo: deliveryTo ? parseInt(deliveryTo) : null,
 
         SalesBillEntryItems:
@@ -689,7 +689,7 @@ async function update(id, body) {
         carriageCharge: carriageCharge ? parseFloat(carriageCharge) : null,
         carriageTax: carriageTax ? parseFloat(carriageTax) : null,
         bankId: bankId ? parseInt(bankId) : null,
-        netAmount: netAmount ? String(netAmount) : null,
+        netAmount: netAmount !== undefined && netAmount !== null && netAmount !== "" && !isNaN(parseFloat(netAmount)) ? parseFloat(netAmount) : null,
 
 
 
