@@ -12,6 +12,7 @@ async function get(req) {
       _count: {
         select: {
           JobCard: true,
+          PlateDetails: true,
         },
       },
     },
@@ -20,7 +21,10 @@ async function get(req) {
     statusCode: 0,
     data: data.map((plate) => ({
       ...plate,
-      childRecord: plate._count.JobCard,
+      childRecord: Object.values(plate._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     })),
   };
 }
@@ -32,7 +36,13 @@ async function getOne(id) {
     },
   });
   if (!data) return NoRecordFound("plate");
-  const childRecord = 0;
+
+  const counts = await Promise.all([
+    prisma.jobCard.count({ where: { plateId: data.id } }),
+    prisma.plateDetails.count({ where: { plateId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
 
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }

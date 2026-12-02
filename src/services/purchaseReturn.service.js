@@ -98,7 +98,12 @@ async function get(req) {
 
   // getNextDocId needs shortCode — pass empty since no finYear context here
   let newDocId = await getNextDocId(branchId, "", undefined, undefined);
-  return { statusCode: 0, nextDocId: newDocId, data, totalCount };
+  return {
+    statusCode: 0,
+    nextDocId: newDocId,
+    data: data.map((item) => ({ ...item, childRecord: 0 })),
+    totalCount,
+  };
 }
 
 // ── GET ONE ───────────────────────────────────────────────────────────────────

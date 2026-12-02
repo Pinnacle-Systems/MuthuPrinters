@@ -11,7 +11,9 @@ async function get(req) {
     include: {
       _count: {
         select: {
+          styles: true,
           styleItems: true,
+          orderItems: true,
         },
       },
     },
@@ -21,16 +23,13 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord: item._count.styleItems,
+        childRecord: Object.values(item._count || {}).reduce((sum, count) => sum + count, 0),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.styleItem.count({
-    where: { sizeTemplateId: parseInt(id) },
-  });
   const data = await prisma.sizeTemplate.findUnique({
     where: {
       id: parseInt(id),
@@ -43,10 +42,23 @@ async function getOne(id) {
           Size: true,
         },
       },
+      _count: {
+        select: {
+          styles: true,
+          styleItems: true,
+          orderItems: true,
+        },
+      },
     },
   });
   if (!data) return NoRecordFound("sizeTemplate");
-  return { statusCode: 0, data: { ...data, ...{ childRecord } } };
+  return {
+    statusCode: 0,
+    data: {
+      ...data,
+      childRecord: Object.values(data._count || {}).reduce((sum, count) => sum + count, 0),
+    },
+  };
 }
 
 async function getSearch(req) {

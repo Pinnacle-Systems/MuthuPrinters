@@ -632,16 +632,16 @@ const OrderItems = ({
               return (
                 <tr
                   key={row.rowId || index}
-                  className={`${rowBg} border-b border-gray-200 h-7 cursor-pointer`}
+                  className={`${rowBg} border-b border-gray-200 cursor-pointer`}
                   onContextMenu={(e) => {
                     if (!readOnly && orderType !== "AGAINSTPI")
                       handleRightClick(e, index);
                   }}
                 >
-                  <td className="w-10 border border-gray-300 text-[11px] text-center pt-1">
+                  <td className="w-10 border border-gray-300 text-[11px] text-center ">
                     {index + 1}
                   </td>
-                  <td className="border border-gray-300 text-[11px] pt-1">
+                  <td className="border border-gray-300 text-[11px] ">
                     <FxSelectWithAdd
                       value={row.itemGroupId}
                       onChange={(val) =>
@@ -669,7 +669,7 @@ const OrderItems = ({
                       nextRef={requirementRef}
                     />
                   </td>
-                  <td className="border border-gray-300 text-[11px] pt-1">
+                  <td className="border border-gray-300 text-[11px] ">
                     <FxSelectWithAdd
                       value={row.itemSubGroupId}
                       onChange={(val) =>
@@ -705,7 +705,7 @@ const OrderItems = ({
                       nextRef={requirementRef}
                     />
                   </td>
-                  <td className="text-[11px] border border-gray-300 text-left pt-1">
+                  <td className="text-[11px] border border-gray-300 text-left ">
                     <FxSelectWithAdd
                       value={row.styleItemId}
                       onChange={(val) =>
@@ -739,17 +739,17 @@ const OrderItems = ({
                       addNewModalWidth="w-[50%] h-[57%]"
                     />
                   </td>
-                  <td className="border border-gray-300 text-[11px] pt-1">
+                  <td className="border border-gray-300 text-[11px] ">
                     <span className="px-1">
                       {findFromList(row.hsnId, hsnList?.data, "name") || ""}
                     </span>
                   </td>
-                  <td className="border border-gray-300 text-[11px] pt-1">
+                  <td className="border border-gray-300 text-[11px] ">
                     <span className="px-1">
                       {findFromList(row.uomId, uomList?.data, "name") || ""}
                     </span>
                   </td>
-                  <td className="border border-gray-300 text-[11px] text-right pt-1 pr-1 font-medium">
+                  <td className="border border-gray-300 text-[11px] text-right  pr-1 font-medium">
                     {row.orderQty ? Number(row.orderQty) : ""}
                   </td>
                   <td className="grid-editable-cell text-[11px] border-b border-r border-gray-300 text-left h-6 py-0">
@@ -763,7 +763,7 @@ const OrderItems = ({
                       readOnly={readOnly || orderType === "AGAINSTPI"}
                     />
                   </td>
-                  <td className="text-[11px] border border-gray-300 text-right pt-1 pr-1 font-medium">
+                  <td className="text-[11px] border border-gray-300 text-right  pr-1 font-medium">
                     <input
                       type="number"
                       className="text-right px-1 w-full table-data-input outline-none bg-transparent focus:bg-white"
@@ -833,7 +833,7 @@ const OrderItems = ({
                       }}
                     />
                   </td>
-                  <td className="text-[11px] border border-gray-300 text-right pt-1 pr-1 font-medium text-black">
+                  <td className="text-[11px] border border-gray-300 text-right  pr-1 font-medium text-black">
                     <span className="pr-1">
                       {isCurrencySymbol && row.styleItemId
                         ? ` ${isCurrencySymbol}`
@@ -847,7 +847,7 @@ const OrderItems = ({
                       : ""}
                   </td>
                   {!isCustomerExport && (
-                    <td className="text-[11px] border border-gray-300 text-center pt-1 font-medium">
+                    <td className="text-[11px] border border-gray-300 text-center  font-medium">
                       <button
                         disabled={!row.styleItemId}
                         className="text-indigo-600 w-full hover:text-indigo-800 disabled:text-gray-300 table-data-input"
@@ -868,7 +868,7 @@ const OrderItems = ({
                       </button>
                     </td>
                   )}
-                  <td className="text-[11px] border border-gray-300 text-center pt-1 font-medium">
+                  <td className="text-[11px] border border-gray-300 text-center  font-medium">
                     <button
                       className="text-indigo-600 w-full hover:text-indigo-800 disabled:text-gray-300 table-data-input"
                       onClick={() => setActiveModalRowIndex(index)}
@@ -878,7 +878,7 @@ const OrderItems = ({
                       <FaEye size={14} className="mx-auto" />
                     </button>
                   </td>
-                  <td className="w-12 border border-gray-300 align-top pt-1 bg-gray-50 text-center">
+                  <td className="w-12 border border-gray-300 align-top  bg-gray-50 text-center">
                     {!readOnly && orderType !== "AGAINSTPI" && (
                       <div className="flex items-center justify-center">
                         <button

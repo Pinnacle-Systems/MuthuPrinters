@@ -88,9 +88,38 @@ async function get(req) {
       },
       _count: {
         select: {
+          PurchaseBillSupplier: true,
+          SalesBillSupplier: true,
+          PurchaseReturn: true,
+          SalesReturn: true,
+          Payment: true,
+          Supplier: true,
+          DeliveryTo: true,
+          DeliveryInvoice: true,
+          ledgers: true,
+          openingBalances: true,
           PoSupplier: true,
+          PoDelivery: true,
           purchaseInwards: true,
+          purchaseInwardReturns: true,
+          purchaseCancels: true,
+          purchaseBillEntries: true,
+          purchaseLedgers: true,
+          orderEntries: true,
+          JobCard: true,
+          PlateSupplier: true,
           proformaInvoices: true,
+          productionOutwards: true,
+          productionAllocationDtls: true,
+          productionInwards: true,
+          processBills: true,
+          salesDeliveries: true,
+          SalesOrder: true,
+          SalesBillEntry: true,
+          SalesDelivery: true,
+          SalesOrderDeliveryTo: true,
+          SalesBillDeliveryTo: true,
+          rateQuotations: true,
         },
       },
       BranchType: true,
@@ -113,10 +142,10 @@ async function get(req) {
     statusCode: 0,
     data: (data = data?.map((party) => ({
       ...party,
-      childRecord:
-        party?._count.PoSupplier +
-        party?._count.purchaseInwards +
-        party?._count.proformaInvoices,
+      childRecord: Object.values(party?._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     }))),
   };
 }
@@ -214,16 +243,6 @@ export async function getNew(req) {
 }
 
 async function getOne(id) {
-  const childRecordPo = await prisma.po.count({
-    where: { supplierId: parseInt(id) },
-  });
-  const childRecordInward = await prisma.purchaseInward.count({
-    where: { supplierId: parseInt(id) },
-  });
-  const childRecordPI = await prisma.proformaInvoice.count({
-    where: { customerId: parseInt(id) },
-  });
-
   const data = await prisma.party.findUnique({
     where: {
       id: parseInt(id),
@@ -274,6 +293,42 @@ async function getOne(id) {
   const isCustomerExport =
     data?.City?.state?.country?.name?.toUpperCase() !== "INDIA";
   if (!data) return NoRecordFound("party");
+
+  const counts = await Promise.all([
+    prisma.purchaseBill.count({ where: { supplierId: data.id } }),
+    prisma.salesBill.count({ where: { supplierId: data.id } }),
+    prisma.purchaseReturn.count({ where: { supplierId: data.id } }),
+    prisma.salesReturn.count({ where: { customerId: data.id } }),
+    prisma.payment.count({ where: { partyId: data.id } }),
+    prisma.deliveryChallan.count({ where: { supplierId: data.id } }),
+    prisma.deliveryChallan.count({ where: { deliveryPartyId: data.id } }),
+    prisma.deliveryInvoice.count({ where: { supplierId: data.id } }),
+    prisma.ledger.count({ where: { partyId: data.id } }),
+    prisma.openingBalance.count({ where: { partyId: data.id } }),
+    prisma.po.count({ where: { supplierId: data.id } }),
+    prisma.po.count({ where: { deliveryToId: data.id } }),
+    prisma.purchaseInward.count({ where: { supplierId: data.id } }),
+    prisma.purchaseInwardReturn.count({ where: { supplierId: data.id } }),
+    prisma.purchaseCancel.count({ where: { supplierId: data.id } }),
+    prisma.purchaseBillEntry.count({ where: { supplierId: data.id } }),
+    prisma.purchaseLedger.count({ where: { supplierId: data.id } }),
+    prisma.orderEntry.count({ where: { customerId: data.id } }),
+    prisma.jobCard.count({ where: { customerId: data.id } }),
+    prisma.jobCard.count({ where: { plateSupplierId: data.id } }),
+    prisma.proformaInvoice.count({ where: { customerId: data.id } }),
+    prisma.productionOutward.count({ where: { supplierId: data.id } }),
+    prisma.productionAllocationDtl.count({ where: { supplierId: data.id } }),
+    prisma.productionInward.count({ where: { supplierId: data.id } }),
+    prisma.processBill.count({ where: { supplierId: data.id } }),
+    prisma.salesDelivery.count({ where: { customerId: data.id } }),
+    prisma.salesOrder.count({ where: { customerId: data.id } }),
+    prisma.salesBillEntry.count({ where: { customerId: data.id } }),
+    prisma.salesDelivery.count({ where: { deliveryTo: data.id } }),
+    prisma.salesOrder.count({ where: { deliveryTo: data.id } }),
+    prisma.salesBillEntry.count({ where: { deliveryTo: data.id } }),
+    prisma.rateQuotation.count({ where: { customerId: data.id } }),
+  ]);
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
 
   const totalOpeningBalance = data?.openingBalances?.reduce(
     (sum, val) => sum + (val?.amount ?? 0),
@@ -335,7 +390,7 @@ async function getOne(id) {
       totalPaymentPurchaseBill,
       totalDiscount,
       isCustomerExport,
-      childRecord: childRecordPo + childRecordInward + childRecordPI,
+      childRecord,
       totaloutstanding,
       totalPaymentAgainstInvoice,
     },

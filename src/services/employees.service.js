@@ -114,6 +114,8 @@ async function get(req) {
       _count: {
         select: {
           User: true,
+          JobCardFollowUp: true,
+          JobCardDesigner: true,
         },
       },
     },
@@ -121,17 +123,21 @@ async function get(req) {
   return {
     statusCode: 0,
     data: data.map((item) =>
-      exclude({ ...item, childRecord: item?._count?.User }, ["image"]),
+      exclude(
+        {
+          ...item,
+          childRecord: Object.values(item?._count || {}).reduce(
+            (sum, count) => sum + count,
+            0,
+          ),
+        },
+        ["image"],
+      ),
     ),
   };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.user.count({
-    where: { employeeId: parseInt(id) },
-  });
-
-  console.log(childRecord, "childRecord");
   const data = await xprisma.employee.findUnique({
     where: {
       id: parseInt(id),
@@ -156,6 +162,14 @@ async function getOne(id) {
     },
   });
   if (!data) return NoRecordFound("Employee");
+
+  const counts = await Promise.all([
+    prisma.user.count({ where: { employeeId: data.id } }),
+    prisma.jobCard.count({ where: { followUpId: data.id } }),
+    prisma.jobCard.count({ where: { designerId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
   return { statusCode: 0, data: exclude({ ...data, childRecord }, ["image"]) };
 }
 

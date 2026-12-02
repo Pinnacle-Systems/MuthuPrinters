@@ -15,6 +15,15 @@ async function get(req) {
         select: {
           pos: true,
           purchaseBillEntries: true,
+          purchaseInwards: true,
+          productionInwards: true,
+          proformaInvoices: true,
+          processBills: true,
+          salesDeliveries: true,
+          orderEntries: true,
+          SalesOrder: true,
+          SalesReturn: true,
+          SalesBillEntry: true,
         },
       },
     },
@@ -24,7 +33,18 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord: item._count.pos + item._count.purchaseBillEntries,
+        childRecord:
+          item._count.pos +
+          item._count.purchaseBillEntries +
+          item._count.purchaseInwards +
+          item._count.productionInwards +
+          item._count.proformaInvoices +
+          item._count.processBills +
+          item._count.salesDeliveries +
+          item._count.orderEntries +
+          item._count.SalesOrder +
+          item._count.SalesReturn +
+          item._count.SalesBillEntry,
       };
     }),
   };
@@ -49,10 +69,71 @@ async function getOne(id) {
       taxTemplateId: data.id,
     },
   });
+  const childRecordPurchaseInward = await prisma.purchaseInward.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordProductionInward = await prisma.productionInward.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordProformaInvoice = await prisma.proformaInvoice.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordProcessBill = await prisma.ProcessBill.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordSalesDelivery = await prisma.salesDelivery.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordOrderEntry = await prisma.orderEntry.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordSalesReturn = await prisma.salesReturn.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordSalesOrder = await prisma.salesOrder.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
+  const childRecordSalesBillEntry = await prisma.salesBillEntry.count({
+    where: {
+      taxTemplateId: data.id,
+    },
+  });
   if (!data) return NoRecordFound("taxTemplate");
   return {
     statusCode: 0,
-    data: { ...data, ...{ childRecord: childRecordPo + childRecordBill } },
+    data: {
+      ...data,
+      ...{
+        childRecord:
+          childRecordPo +
+          childRecordBill +
+          childRecordPurchaseInward +
+          childRecordProductionInward +
+          childRecordProformaInvoice +
+          childRecordProcessBill +
+          childRecordSalesDelivery +
+          childRecordOrderEntry +
+          childRecordSalesReturn +
+          childRecordSalesOrder +
+          childRecordSalesBillEntry,
+      },
+    },
   };
 }
 

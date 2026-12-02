@@ -16,6 +16,7 @@ async function get(req) {
           productionempPunch: true,
           takenMachines: true,
           PlateDetails: true,
+          MobileNotification: true,
         },
       },
       Size: true,
@@ -28,11 +29,10 @@ async function get(req) {
     statusCode: 0,
     data: data.map((machine) => ({
       ...machine,
-      childRecord:
-        machine._count.machineDetails +
-        machine._count.productionempPunch +
-        machine._count.takenMachines +
-        machine._count.PlateDetails,
+      childRecord: Object.values(machine._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     })),
   };
 }
@@ -49,16 +49,16 @@ async function getOne(id) {
           productionempPunch: true,
           takenMachines: true,
           PlateDetails: true,
+          MobileNotification: true,
         },
       },
     },
   });
   if (!data) return NoRecordFound("machine");
-  const childRecord =
-    data._count.machineDetails +
-    data._count.productionempPunch +
-    data._count.takenMachines +
-    data._count.PlateDetails;
+  const childRecord = Object.values(data._count || {}).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
 
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }

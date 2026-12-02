@@ -155,7 +155,12 @@ async function get(req) {
     }
 
     let newDocId = await getNextDocId(branchId);
-    return { statusCode: 0, nextDocId: newDocId, data, totalCount };
+    return {
+        statusCode: 0,
+        nextDocId: newDocId,
+        data: data.map((i) => ({ ...i, childRecord: 0 })),
+        totalCount,
+    };
 }
 
 

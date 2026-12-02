@@ -125,7 +125,12 @@ async function get(req) {
     );
   }
 
-  return { statusCode: 0, data, nextDocId: newDocId, totalCount };
+  return {
+    statusCode: 0,
+    data: data.map((item) => ({ ...item, childRecord: 0 })),
+    nextDocId: newDocId,
+    totalCount,
+  };
 }
 
 async function getOne(id) {
@@ -161,7 +166,7 @@ async function getOne(id) {
     },
   });
   if (!data) return NoRecordFound("Purchase Bill Entry");
-  return { statusCode: 0, data };
+  return { statusCode: 0, data: { ...data, childRecord: 0 } };
 }
 
 async function create(req) {

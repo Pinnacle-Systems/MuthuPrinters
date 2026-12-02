@@ -12,7 +12,13 @@ async function get(req) {
       processGroupList: true,
     },
   });
-  return { statusCode: 0, data };
+  return {
+    statusCode: 0,
+    data: data.map((item) => ({
+      ...item,
+      childRecord: 0,
+    })),
+  };
 }
 
 async function getOne(id) {
@@ -29,7 +35,7 @@ async function getOne(id) {
     .map((item) => item.processId)
     .filter(Boolean);
 
-  return { statusCode: 0, data: { ...data } };
+  return { statusCode: 0, data: { ...data, childRecord: 0 } };
 }
 
 async function create(body) {

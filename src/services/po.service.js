@@ -277,7 +277,14 @@ async function get(req) {
     include: {
       Supplier: { select: { aliasName: true, name: true } },
       poItems: true,
-      _count: { select: { inwardItems: true, purchaseCancelItems: true } },
+      _count: {
+        select: {
+          inwardItems: true,
+          purchaseCancelItems: true,
+          purchaseReturnItems: true,
+          purchaseBillEntryItems: true,
+        },
+      },
       inwardItems: { select: { inwardQty: true } },
       purchaseCancelItems: { select: { cancelQty: true } },
     },
@@ -366,7 +373,10 @@ async function get(req) {
       status: getPOStatus(po),
       // If log exists → derive from log; otherwise from shouldTrigger
       approvalStatus: getPOApprovalStatus(log, !!log || shouldTrigger),
-      childRecord: po._count.inwardItems + po._count.purchaseCancelItems,
+      childRecord: Object.values(po._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     };
   });
 
@@ -423,56 +433,62 @@ async function getOne(id) {
     po.branchId,
   );
 
-  const [childRecordInward, childRecordCancel, approvalLog] = await Promise.all(
-    [
-      prisma.inwardItems.count({ where: { poId: po.id } }),
-      prisma.purchaseCancelItems.count({ where: { poId: po.id } }),
-      prisma.approvalLog.findFirst({
-        where: {
-          referenceId: parseInt(id),
-          referencePage: "PURCHASE ORDER",
-        },
-        orderBy: {
-          createdAt: "desc", // ✅ always latest
-        },
-        select: {
-          id: true,
-          status: true,
-          currentLevel: true,
-          remarks: true,
-          ApprovalConfig: {
-            select: {
-              approvalLevels: {
-                orderBy: { levelNo: "asc" },
-                select: {
-                  id: true,
-                  levelNo: true,
-                  approveType: true,
-                  LevelUsers: {
-                    select: {
-                      userId: true,
-                      User: { select: { id: true, username: true } },
-                    },
+  const [
+    childRecordInward,
+    childRecordCancel,
+    childRecordReturn,
+    childRecordBillEntry,
+    approvalLog,
+  ] = await Promise.all([
+    prisma.inwardItems.count({ where: { poId: po.id } }),
+    prisma.purchaseCancelItems.count({ where: { poId: po.id } }),
+    prisma.purchaseReturnItems.count({ where: { poId: po.id } }),
+    prisma.purchaseBillEntryItems.count({ where: { poId: po.id } }),
+    prisma.approvalLog.findFirst({
+      where: {
+        referenceId: parseInt(id),
+        referencePage: "PURCHASE ORDER",
+      },
+      orderBy: {
+        createdAt: "desc", // ✅ always latest
+      },
+      select: {
+        id: true,
+        status: true,
+        currentLevel: true,
+        remarks: true,
+        ApprovalConfig: {
+          select: {
+            approvalLevels: {
+              orderBy: { levelNo: "asc" },
+              select: {
+                id: true,
+                levelNo: true,
+                approveType: true,
+                LevelUsers: {
+                  select: {
+                    userId: true,
+                    User: { select: { id: true, username: true } },
                   },
                 },
               },
             },
           },
-          LevelLogs: {
-            orderBy: { createdAt: "asc" },
-            select: {
-              id: true,
-              levelNo: true,
-              action: true,
-              remarks: true,
-              createdAt: true,
-              User: { select: { id: true, username: true } },
-            },
+        },
+        LevelLogs: {
+          orderBy: { createdAt: "asc" },
+          select: {
+            id: true,
+            levelNo: true,
+            action: true,
+            remarks: true,
+            createdAt: true,
+            User: { select: { id: true, username: true } },
           },
         },
-      }),
-    ],
-  );
+      },
+    }),
+  ]);
   let isApprovalTriggered = false;
   if (!approvalLog && hasApproval && module) {
     const activeConfigs = await prisma.approvalConfig.findMany({
@@ -504,6 +520,11 @@ async function getOne(id) {
       ...po,
       childRecordInward,
       childRecordCancel,
+      childRecord:
+        childRecordInward +
+        childRecordCancel +
+        childRecordReturn +
+        childRecordBillEntry,
       // ✅ isApprovalConfigured = hasApproval from universal check
       approvalStatus: getPOApprovalStatus(
         approvalLog,

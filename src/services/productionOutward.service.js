@@ -230,7 +230,9 @@ async function get(req) {
       },
       _count: {
         select: {
+          productionInwards: true,
           productionInwardDtls: true,
+          IncomingQty: true,
         },
       },
     },
@@ -243,7 +245,10 @@ async function get(req) {
   }
   let result = data?.map((item) => ({
     ...item,
-    childRecord: item._count.productionInwardDtls,
+    childRecord: Object.values(item._count || {}).reduce(
+      (sum, count) => sum + count,
+      0,
+    ),
   }));
   if (pagination) {
     result = result.slice(
@@ -275,7 +280,9 @@ async function getOne(id) {
       },
       _count: {
         select: {
+          productionInwards: true,
           productionInwardDtls: true,
+          IncomingQty: true,
         },
       },
     },
@@ -283,7 +290,10 @@ async function getOne(id) {
 
   if (!data) return NoRecordFound("Production Outward");
 
-  const childRecord = data._count?.productionInwardDtls || 0;
+  const childRecord = Object.values(data._count || {}).reduce(
+    (sum, count) => sum + count,
+    0,
+  );
 
   return { statusCode: 0, data: { ...data, childRecord } };
 }

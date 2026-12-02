@@ -191,6 +191,12 @@ async function get(req) {
       _count: {
         select: {
           JobCard: true,
+          salesDeliveries: true,
+          SalesOrder: true,
+          Packing: true,
+          SalesBillEntry: true,
+          pos: true,
+          inwardItems: true,
         },
       },
       JobCard: {
@@ -284,7 +290,10 @@ async function get(req) {
 
     return {
       ...order,
-      childRecord: order._count.JobCard,
+      childRecord: Object.values(order._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
       approvalStatus: getApprovalStatus(log, !!log || shouldTrigger),
     };
   });
@@ -567,6 +576,12 @@ async function getOne(id) {
       _count: {
         select: {
           JobCard: true,
+          salesDeliveries: true,
+          SalesOrder: true,
+          Packing: true,
+          SalesBillEntry: true,
+          pos: true,
+          inwardItems: true,
         },
       },
     },
@@ -640,7 +655,10 @@ async function getOne(id) {
         _count: undefined,
       })),
       approvalStatus: getApprovalStatus(log, !!log || shouldTrigger),
-      childRecord: data._count.JobCard,
+      childRecord: Object.values(data._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
       approvalLog: log,
     },
   };

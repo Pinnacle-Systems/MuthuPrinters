@@ -13,7 +13,23 @@ async function get(req) {
         include: {
             _count: {
                 select: {
-                    styleItems: true
+                    DeliveryChallanItems: true,
+                    DeliveryInvoiceItems: true,
+                    poItems: true,
+                    inwardItems: true,
+                    stocks: true,
+                    styleItems: true,
+                    purchaseReturnItems: true,
+                    purchaseCancelItems: true,
+                    purchaseBillEntryItems: true,
+                    proformaInvoiceItems: true,
+                    orderItems: true,
+                    salesDeliveryItems: true,
+                    SalesOrderItems: true,
+                    PackingItems: true,
+                    SalesReturnItems: true,
+                    SalesBillEntryItems: true,
+                    rateQuotationItems: true,
                 }
             }
         }
@@ -21,20 +37,41 @@ async function get(req) {
     return {
         statusCode: 0, data: data = data.map(color => ({
             ...color,
-            childRecord: color?._count.styleItems > 0
+            childRecord: Object.values(color?._count || {}).reduce((sum, count) => sum + count, 0)
         })),
     };
 }
 
 
 async function getOne(id) {
-    const childRecord = await prisma.styleItem.count({ where: { hsnId: parseInt(id) } });
     const data = await prisma.hsn.findUnique({
         where: {
             id: parseInt(id)
         }
     })
     if (!data) return NoRecordFound("hsn");
+
+    const counts = await Promise.all([
+        prisma.deliveryChallanItems.count({ where: { hsnId: data.id } }),
+        prisma.deliveryInvoiceItems.count({ where: { hsnId: data.id } }),
+        prisma.poItems.count({ where: { hsnId: data.id } }),
+        prisma.inwardItems.count({ where: { hsnId: data.id } }),
+        prisma.stock.count({ where: { hsnId: data.id } }),
+        prisma.styleItem.count({ where: { hsnId: data.id } }),
+        prisma.purchaseReturnItems.count({ where: { hsnId: data.id } }),
+        prisma.purchaseCancelItems.count({ where: { hsnId: data.id } }),
+        prisma.purchaseBillEntryItems.count({ where: { hsnId: data.id } }),
+        prisma.proformaInvoiceItem.count({ where: { hsnId: data.id } }),
+        prisma.orderItems.count({ where: { hsnId: data.id } }),
+        prisma.salesDeliveryItems.count({ where: { hsnId: data.id } }),
+        prisma.salesOrderItems.count({ where: { hsnId: data.id } }),
+        prisma.packingItems.count({ where: { hsnId: data.id } }),
+        prisma.salesReturnItems.count({ where: { hsnId: data.id } }),
+        prisma.salesBillEntryItems.count({ where: { hsnId: data.id } }),
+        prisma.rateQuotationItems.count({ where: { hsnId: data.id } }),
+    ]);
+
+    const childRecord = counts.reduce((sum, count) => sum + count, 0);
     return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

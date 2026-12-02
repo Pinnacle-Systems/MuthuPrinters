@@ -44,9 +44,21 @@ async function get(req) {
       },
       _count: {
         select: {
+          doctorLocalCity: true,
+          doctorPermCity: true,
           Party: true,
+          PartyBranch: true,
+          bank: true,
           proformaInvoiceDelivery: true,
           proformaInvoiceLoading: true,
+          orderEntryDelivery: true,
+          orderEntryLoading: true,
+          SalesOrderDelivery: true,
+          SalesOrderLoading: true,
+          SalesDeliveryDelivery: true,
+          SalesDeliveryLoading: true,
+          SalesBillEntryLoading: true,
+          SalesBillEntryDelivery: true,
         },
       },
     },
@@ -55,38 +67,48 @@ async function get(req) {
     statusCode: 0,
     data: (data = data.map((order) => ({
       ...order,
-      childRecord:
-        order?._count.Party +
-        order?._count.proformaInvoiceDelivery +
-        order?._count.proformaInvoiceLoading,
+      childRecord: Object.values(order._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     }))),
   };
 }
 
 async function getOne(id) {
-  const childRecordParty = await prisma.party.count({
-    where: { cityId: parseInt(id) },
-  });
-  const childRecordPiDelivery = await prisma.proformaInvoice.count({
-    where: { deliveryId: parseInt(id) },
-  });
-  const childRecordPiLoading = await prisma.proformaInvoice.count({
-    where: { loadingId: parseInt(id) },
-  });
-
   const data = await prisma.city.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("City");
+
+  const counts = await Promise.all([
+    prisma.employee.count({ where: { localCityId: data.id } }),
+    prisma.employee.count({ where: { permCityId: data.id } }),
+    prisma.party.count({ where: { cityId: data.id } }),
+    prisma.partyBranch.count({ where: { cityId: data.id } }),
+    prisma.bank.count({ where: { branchId: data.id } }),
+    prisma.proformaInvoice.count({ where: { deliveryId: data.id } }),
+    prisma.proformaInvoice.count({ where: { loadingId: data.id } }),
+    prisma.orderEntry.count({ where: { deliveryId: data.id } }),
+    prisma.orderEntry.count({ where: { loadingId: data.id } }),
+    prisma.salesOrder.count({ where: { deliveryId: data.id } }),
+    prisma.salesOrder.count({ where: { loadingId: data.id } }),
+    prisma.salesDelivery.count({ where: { deliveryId: data.id } }),
+    prisma.salesDelivery.count({ where: { loadingId: data.id } }),
+    prisma.salesBillEntry.count({ where: { loadingId: data.id } }),
+    prisma.salesBillEntry.count({ where: { deliveryId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
+
   return {
     statusCode: 0,
     data: {
       ...data,
       ...{
-        childRecord:
-          childRecordParty + childRecordPiDelivery + childRecordPiLoading,
+        childRecord,
       },
     },
   };

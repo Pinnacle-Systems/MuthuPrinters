@@ -17,7 +17,16 @@ async function get(req) {
         include: {
             _count: {
                 select: {
-                    DeliveryChallanItems: true
+                    DeliveryChallanItems: true,
+                    DeliveryInvoiceItems: true,
+                    PIStyleBreakup: true,
+                    PackingStyleBreakup: true,
+                    OrderStyleBreakup: true,
+                    Stock: true,
+                    SaleOrderStyleBreakup: true,
+                    SalesStyleBreakup: true,
+                    SalesReturnStyleBreakup: true,
+                    SaleBillEntryStyleBreakup: true,
                 }
             }
         }
@@ -26,18 +35,33 @@ async function get(req) {
     return {
         statusCode: 0, data: data = data.map(color => ({
             ...color,
-            childRecord: color?._count.DeliveryChallanItems > 0
+            childRecord: Object.values(color?._count || {}).reduce((sum, count) => sum + count, 0)
         })),
     };
 }
 
 
 async function getOne(id) {
-    const childRecord = await prisma.deliveryChallanItems.count({ where: { styleId: parseInt(id) } });
     const data = await prisma.style.findUnique({
         where: {
             id: parseInt(id)
         },
+        include: {
+            _count: {
+                select: {
+                    DeliveryChallanItems: true,
+                    DeliveryInvoiceItems: true,
+                    PIStyleBreakup: true,
+                    PackingStyleBreakup: true,
+                    OrderStyleBreakup: true,
+                    Stock: true,
+                    SaleOrderStyleBreakup: true,
+                    SalesStyleBreakup: true,
+                    SalesReturnStyleBreakup: true,
+                    SaleBillEntryStyleBreakup: true,
+                }
+            }
+        }
         // include: {
         //     StylePanel: {
         //         select: {
@@ -61,7 +85,13 @@ async function getOne(id) {
     //         selectedAddons: panel.StylePanelProcess.map(process => process.processId)
     //     }))
     // };
-    return { statusCode: 0, data: { ...data, ...{ childRecord } } };
+    return {
+        statusCode: 0,
+        data: {
+            ...data,
+            childRecord: Object.values(data?._count || {}).reduce((sum, count) => sum + count, 0),
+        }
+    };
 }
 
 

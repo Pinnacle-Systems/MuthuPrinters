@@ -13,7 +13,14 @@ async function get(req) {
     include:{
       _count:{
         select:{
-          pos:true
+          pos:true,
+          purchaseInwardReturns:true,
+          purchaseCancels:true,
+          orderEntries:true,
+          proformaInvoices:true,
+          salesDeliveries:true,
+          SalesOrder:true,
+          SalesReturn:true,
         }
       }
     }
@@ -22,25 +29,40 @@ async function get(req) {
     data.map((item) => {
       return {
         ...item,
-        childRecord : item._count.pos
+        childRecord : Object.values(item._count || {}).reduce((sum, count) => sum + count, 0)
       }
     })
    };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.po.count({
-    where: {
-      termsId: parseInt(id),
-    },
-  });
   const data = await prisma.termsAndConditions.findUnique({
     where: {
       id: parseInt(id),
     },
+    include: {
+      _count: {
+        select: {
+          pos: true,
+          purchaseInwardReturns: true,
+          purchaseCancels: true,
+          orderEntries: true,
+          proformaInvoices: true,
+          salesDeliveries: true,
+          SalesOrder: true,
+          SalesReturn: true,
+        },
+      },
+    },
   });
   if (!data) return NoRecordFound("termsAndConditions");
-  return { statusCode: 0, data: { ...data, ...{ childRecord : childRecord} } };
+  return {
+    statusCode: 0,
+    data: {
+      ...data,
+      childRecord: Object.values(data._count || {}).reduce((sum, count) => sum + count, 0),
+    },
+  };
 }
 
 async function getSearch(req) {

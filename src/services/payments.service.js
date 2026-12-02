@@ -82,16 +82,21 @@ async function get(req) {
     let finYearDate = await getFinYearStartTimeEndTime(finYearId);
     const shortCode = finYearDate ? getYearShortCodeForFinYear(finYearDate?.startDateStartTime, finYearDate?.endDateEndTime) : "";
     let newDocId = finYearDate ? (await getNextDocId(branchId, shortCode, finYearDate?.startTime, finYearDate?.endTime)) : "";
-    return { statusCode: 0, nextDocId: newDocId, data, totalCount };
+    return {
+        statusCode: 0,
+        nextDocId: newDocId,
+        data: data.map((item) => ({ ...item, childRecord: 0 })),
+        totalCount,
+    };
 }
 async function getOne(id) {
-    const childRecord = 0;
     const data = await prisma.payment.findUnique({
         where: {
             id: parseInt(id)
         },
     })
     if (!data) return NoRecordFound("purchaseBill");
+    const childRecord = 0;
     return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

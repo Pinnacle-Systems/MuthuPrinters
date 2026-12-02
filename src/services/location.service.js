@@ -13,7 +13,12 @@ async function get(req) {
       _count: {
         select: {
           purchaseInwards: true,
+          stocks: true,
+          purchaseInwardReturns: true,
           purchaseCancels: true,
+          jobCards: true,
+          packings: true,
+          salesDeliveries: true,
         },
       },
       Location: {
@@ -28,24 +33,34 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord: item._count.purchaseInwards + item._count.purchaseCancels,
+        childRecord: Object.values(item._count || {}).reduce(
+          (sum, count) => sum + count,
+          0,
+        ),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.purchaseInward.count({
-    where: {
-      locationId: parseInt(id),
-    },
-  });
   const data = await prisma.location.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("location");
+
+  const counts = await Promise.all([
+    prisma.purchaseInward.count({ where: { storeId: data.id } }),
+    prisma.stock.count({ where: { storeId: data.id } }),
+    prisma.purchaseInwardReturn.count({ where: { storeId: data.id } }),
+    prisma.purchaseCancel.count({ where: { storeId: data.id } }),
+    prisma.jobCard.count({ where: { storeId: data.id } }),
+    prisma.packing.count({ where: { storeId: data.id } }),
+    prisma.salesDelivery.count({ where: { storeId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

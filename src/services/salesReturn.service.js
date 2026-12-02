@@ -90,7 +90,11 @@ async function get(req) {
         data = data.slice(((pageNumber - 1) * parseInt(dataPerPage)), pageNumber * dataPerPage)
     }
     let newDocId = await getNextDocId(branchId)
-    return { statusCode: 0, nextDocId: newDocId, data };
+    return {
+        statusCode: 0,
+        nextDocId: newDocId,
+        data: data.map((i) => ({ ...i, childRecord: 0 })),
+    };
 }
 
 
@@ -134,6 +138,7 @@ async function getOne(id) {
         statusCode: 0,
         data: {
             ...data,
+            childRecord: 0,
             SalesReturnItems: data.SalesReturnItems.map((item) => ({
                 ...item,
                 returnQty: item.SalesReturnStyleBreakup.reduce((acc, size) => acc + size.SalesReturnSizeBreakup.reduce((acc1, size1) => acc1 + (Number(size1.returnQty) || 0), 0), 0),

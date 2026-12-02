@@ -488,7 +488,7 @@ async function getOne(id) {
     data: {
       ...data,
       inwardItems: itemsWithQty,
-      childRecord: childRecordReturn,
+      childRecord: childRecordReturn + childRecordBill,
       childRecordBill,
       // ✅ FIX: use isApprovalTriggered not hasApproval
       approvalStatus: getApprovalStatus(

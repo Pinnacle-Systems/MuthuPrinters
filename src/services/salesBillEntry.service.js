@@ -209,7 +209,7 @@ async function get(req) {
     data: data?.map((i) => {
       return {
         ...i,
-        // childRecord: childRecordCount(i._count) || null
+        childRecord: 0,
       };
     }),
     nextDocId: newDocId,
@@ -436,7 +436,7 @@ async function getOne(id) {
     statusCode: 0,
     data: {
       ...data,
-      childRecord: childRecordCount(data._count) || null,
+      childRecord: 0,
       SalesBillEntryItems: data.SalesBillEntryItems.map((item) => ({
         ...item,
         billQty: item.SaleBillEntryStyleBreakup.reduce((acc, size) => acc + size.SaleBillEntrySizeBreakup.reduce((acc1, size1) => acc1 + size1.billQty, 0), 0),

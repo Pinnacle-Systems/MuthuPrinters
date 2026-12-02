@@ -22,19 +22,19 @@ async function get(req) {
     });
     return { statusCode: 0,  data: data = data.map(order => ({
             ...order,
-            childRecord: order?._count.Employee > 0
+            childRecord: order?._count.Employee
         })), };
 }
 
 
 async function getOne(id) {
-    const childRecord = await prisma.employee.count({ where: { employeeCategoryId: parseInt(id) } });
     const data = await prisma.employeeCategory.findUnique({
         where: {
             id: parseInt(id)
         }
     })
     if (!data) return NoRecordFound("Employee Category");
+    const childRecord = await prisma.employee.count({ where: { employeeCategoryId: data.id } });
     return { statusCode: 0, data: {...data, ...{childRecord}} };
 }
 

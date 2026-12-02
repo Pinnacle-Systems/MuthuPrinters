@@ -19,6 +19,18 @@ async function get(req) {
           varnishDetails: true,
           machineDetails: true,
           processDetails: true,
+          processRoute: true,
+          ProductionAllocationDtl: true,
+          finishingProcess: true,
+          printingDetails: true,
+          productionOutwardDtlsProcess: true,
+          productionOutwardDtlsPrevProcess: true,
+          productionInwardDtls: true,
+          inwardProcessDtls: true,
+          billingProcesses: true,
+          jobCards: true,
+          boardQualitys: true,
+          labelPrintingDetails: true,
         },
       },
     },
@@ -27,12 +39,10 @@ async function get(req) {
     statusCode: 0,
     data: data.map((process) => ({
       ...process,
-      childRecord:
-        process._count.processGroupList +
-        process._count.laminationDetails +
-        process._count.varnishDetails +
-        process._count.machineDetails +
-        process._count.processDetails,
+      childRecord: Object.values(process._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     })),
   };
 }
@@ -44,12 +54,29 @@ async function getOne(id) {
     },
   });
   if (!data) return NoRecordFound("process");
-  const processCount = await prisma.processGroupList.count({
-    where: {
-      processId: parseInt(id),
-    },
-  });
-  return { statusCode: 0, data: { ...data, ...{ childRecord: processCount } } };
+
+  const counts = await Promise.all([
+    prisma.processGroupList.count({ where: { processId: data.id } }),
+    prisma.laminationDetails.count({ where: { laminationId: data.id } }),
+    prisma.varnishDetails.count({ where: { varnishId: data.id } }),
+    prisma.machineDetails.count({ where: { machineId: data.id } }),
+    prisma.processDetails.count({ where: { processId: data.id } }),
+    prisma.processRoute.count({ where: { processId: data.id } }),
+    prisma.productionAllocationDtl.count({ where: { processId: data.id } }),
+    prisma.finishingProcess.count({ where: { processId: data.id } }),
+    prisma.printingDetails.count({ where: { processId: data.id } }),
+    prisma.productionOutwardDtl.count({ where: { processId: data.id } }),
+    prisma.productionOutwardDtl.count({ where: { prevProcessId: data.id } }),
+    prisma.productionInwardDtl.count({ where: { processId: data.id } }),
+    prisma.inwardProcessDtl.count({ where: { processId: data.id } }),
+    prisma.billingProcess.count({ where: { processId: data.id } }),
+    prisma.jobCard.count({ where: { otherBoardId: data.id } }),
+    prisma.boardQuality.count({ where: { processId: data.id } }),
+    prisma.labelPrintingDetails.count({ where: { processId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
+  return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 
 async function create(body) {

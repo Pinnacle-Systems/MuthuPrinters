@@ -14,6 +14,11 @@ async function get(req) {
         select: {
           pos: true,
           proformaInvoices: true,
+          salesDeliveries: true,
+          orderEntries: true,
+          SalesOrder: true,
+          SalesReturn: true,
+          SalesBillEntry: true,
         },
       },
     },
@@ -23,23 +28,38 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord: item._count.pos + item._count.proformaInvoices,
+        childRecord: Object.values(item._count || {}).reduce(
+          (sum, count) => sum + count,
+          0,
+        ),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.po.count({
-    where: { payTermId: parseInt(id) },
-  });
   const data = await prisma.payTerm.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("payTerm");
-  return { statusCode: 0, data: { ...data, ...{ childRecord } } };
+
+  const counts = await Promise.all([
+    prisma.po.count({ where: { payTermId: data.id } }),
+    prisma.proformaInvoice.count({ where: { payTermId: data.id } }),
+    prisma.salesDelivery.count({ where: { payTermId: data.id } }),
+    prisma.orderEntry.count({ where: { payTermId: data.id } }),
+    prisma.salesOrder.count({ where: { payTermId: data.id } }),
+    prisma.salesReturn.count({ where: { payTermId: data.id } }),
+    prisma.salesBillEntry.count({ where: { payTermId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
+  return {
+    statusCode: 0,
+    data: { ...data, ...{ childRecord } },
+  };
 }
 
 async function getSearch(req) {

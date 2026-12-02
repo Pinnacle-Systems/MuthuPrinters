@@ -12,18 +12,21 @@ async function get(req) {
   });
   return {
     statusCode: 0,
-    data: data
+    data: data.map((item) => ({
+      ...item,
+      childRecord: 0,
+    })),
   };
 }
 
 async function getOne(id) {
-  const childRecord = 0;
   const data = await prisma.PackingControlPanel.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("PackingControlPanel");
+  const childRecord = 0;
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

@@ -129,7 +129,10 @@ async function get(req) {
   return {
     statusCode: 0,
 
-    data,
+    data: data.map((item) => ({
+      ...item,
+      childRecord: 0,
+    })),
 
     nextDocId: newDocId,
 
@@ -171,7 +174,10 @@ async function getOne(id) {
   return {
     statusCode: 0,
 
-    data,
+    data: {
+      ...data,
+      childRecord: 0,
+    },
   };
 }
 

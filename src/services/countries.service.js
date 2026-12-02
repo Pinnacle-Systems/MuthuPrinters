@@ -26,15 +26,15 @@ async function get(req) {
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.state.count({
-    where: { countryId: parseInt(id) },
-  });
   const data = await prisma.country.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("Country");
+  const childRecord = await prisma.state.count({
+    where: { countryId: data.id },
+  });
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

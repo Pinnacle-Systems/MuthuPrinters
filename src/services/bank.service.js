@@ -18,22 +18,27 @@ async function get(req) {
       _count: {
         select: {
           proformaInvoices: true,
+          salesDeliveries: true,
+          orderEntries: true,
+          SalesOrder: true,
+          SalesBillEntry: true,
         },
       },
     },
   });
 
   data.forEach((item) => {
-    item.childRecord = item._count.proformaInvoices;
+    item.childRecord =
+      item._count.proformaInvoices +
+      item._count.salesDeliveries +
+      item._count.orderEntries +
+      item._count.SalesOrder +
+      item._count.SalesBillEntry;
   });
   return { statusCode: 0, data };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.proformaInvoice.count({
-    where: { bankId: parseInt(id) },
-  });
-
   const data = await prisma.bank.findUnique({
     where: {
       id: parseInt(id),
@@ -45,6 +50,27 @@ async function getOne(id) {
   });
 
   if (!data) return NoRecordFound("bank");
+
+  const [
+    childRecordProformaInvoice,
+    childRecordSalesDelivery,
+    childRecordOrderEntry,
+    childRecordSalesOrder,
+    childRecordSalesBillEntry,
+  ] = await Promise.all([
+    prisma.proformaInvoice.count({ where: { bankId: data.id } }),
+    prisma.salesDelivery.count({ where: { bankId: data.id } }),
+    prisma.orderEntry.count({ where: { bankId: data.id } }),
+    prisma.salesOrder.count({ where: { bankId: data.id } }),
+    prisma.salesBillEntry.count({ where: { bankId: data.id } }),
+  ]);
+
+  const childRecord =
+    childRecordProformaInvoice +
+    childRecordSalesDelivery +
+    childRecordOrderEntry +
+    childRecordSalesOrder +
+    childRecordSalesBillEntry;
 
   return {
     statusCode: 0,

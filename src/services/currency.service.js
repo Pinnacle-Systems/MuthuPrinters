@@ -12,27 +12,46 @@ async function get(req) {
       _count: {
         select: {
           proformaInvoices: true,
+          salesDeliveries: true,
+          orderEntries: true,
+          SalesReturn: true,
+          SalesOrder: true,
+          SalesBillEntry: true,
+          Ledger: true,
         },
       },
     },
   });
 
   data.forEach((item) => {
-    item.childRecord = item._count.proformaInvoices;
+    item.childRecord = Object.values(item._count || {}).reduce(
+      (sum, count) => sum + count,
+      0,
+    );
   });
   return { statusCode: 0, data };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.proformaInvoice.count({
-    where: { currencyId: parseInt(id) },
-  });
   const data = await prisma.currency.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("currency");
+
+  const counts = await Promise.all([
+    prisma.proformaInvoice.count({ where: { currencyId: data.id } }),
+    prisma.salesDelivery.count({ where: { currencyId: data.id } }),
+    prisma.orderEntry.count({ where: { currencyId: data.id } }),
+    prisma.salesReturn.count({ where: { currencyId: data.id } }),
+    prisma.salesOrder.count({ where: { currencyId: data.id } }),
+    prisma.salesBillEntry.count({ where: { currencyId: data.id } }),
+    prisma.ledger.count({ where: { currencyId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
+
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

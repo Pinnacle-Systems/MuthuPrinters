@@ -15,7 +15,28 @@ async function get(req) {
         include: {
             _count: {
                 select: {
-                    styleItems: true
+                    Product: true,
+                    ProductUomPriceDetails: true,
+                    PoReturnItems: true,
+                    SalesBillItems: true,
+                    SalesReturnItems: true,
+                    DeliveryChallanItems: true,
+                    DeliveryInvoiceItems: true,
+                    poItems: true,
+                    inwardItems: true,
+                    stocks: true,
+                    purchaseReturnItems: true,
+                    purchaseCancelItems: true,
+                    purchaseBillEntryItems: true,
+                    styles: true,
+                    styleItems: true,
+                    orderItems: true,
+                    proformaInvoiceItems: true,
+                    salesDeliveryItems: true,
+                    SalesOrderItems: true,
+                    PackingItems: true,
+                    SalesBillEntryItems: true,
+                    PackingBreakup: true,
                 }
             }
         }
@@ -23,22 +44,54 @@ async function get(req) {
     return {
         statusCode: 0, data: data = data.map(color => ({
             ...color,
-            childRecord: color?._count.styleItems > 0
+            childRecord: Object.values(color?._count || {}).reduce((sum, count) => sum + count, 0)
         })),
     };
 }
 
 
 async function getOne(id) {
-    const childRecord = await prisma.styleItem.count({ where: { uomId: parseInt(id) } });
-    // const childRecord = 0;
     const data = await prisma.uom.findUnique({
         where: {
             id: parseInt(id)
+        },
+        include: {
+            _count: {
+                select: {
+                    Product: true,
+                    ProductUomPriceDetails: true,
+                    PoReturnItems: true,
+                    SalesBillItems: true,
+                    SalesReturnItems: true,
+                    DeliveryChallanItems: true,
+                    DeliveryInvoiceItems: true,
+                    poItems: true,
+                    inwardItems: true,
+                    stocks: true,
+                    purchaseReturnItems: true,
+                    purchaseCancelItems: true,
+                    purchaseBillEntryItems: true,
+                    styles: true,
+                    styleItems: true,
+                    orderItems: true,
+                    proformaInvoiceItems: true,
+                    salesDeliveryItems: true,
+                    SalesOrderItems: true,
+                    PackingItems: true,
+                    SalesBillEntryItems: true,
+                    PackingBreakup: true,
+                }
+            }
         }
     })
     if (!data) return NoRecordFound("uom");
-    return { statusCode: 0, data: { ...data, ...{ childRecord } } };
+    return {
+        statusCode: 0,
+        data: {
+            ...data,
+            childRecord: Object.values(data?._count || {}).reduce((sum, count) => sum + count, 0),
+        }
+    };
 
 }
 

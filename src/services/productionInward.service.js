@@ -251,6 +251,12 @@ async function getOne(id) {
 
       ProductionOutward: true,
 
+      _count: {
+        select: {
+          processBillDtls: true,
+        },
+      },
+
       inwardDetails: {
         include: {
           inwardProcessDtls: true,
@@ -306,6 +312,7 @@ async function getOne(id) {
 
     data: {
       ...data,
+      childRecord: data._count?.processBillDtls || 0,
       inwardDetails,
       status: getProductionInwardStatus(data),
     },

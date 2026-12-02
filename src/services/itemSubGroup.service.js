@@ -15,6 +15,13 @@ async function get(req) {
         select: {
           StyleItem: true,
           OrderItems: true,
+          proformaInvoiceItems: true,
+          SalesOrderItems: true,
+          PackingItems: true,
+          SalesDeliveryItems: true,
+          SalesReturnItems: true,
+          SalesBillEntryItems: true,
+          rateQuotationItems: true,
         },
       },
     },
@@ -24,24 +31,36 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord: item._count.StyleItem,
+        childRecord: Object.values(item._count || {}).reduce(
+          (sum, count) => sum + count,
+          0,
+        ),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecord = await prisma.styleItem.count({
-    where: {
-      itemSubGroupId: parseInt(id),
-    },
-  });
   const data = await prisma.itemSubGroup.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("itemSubGroup");
+
+  const counts = await Promise.all([
+    prisma.styleItem.count({ where: { itemSubGroupId: data.id } }),
+    prisma.orderItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.proformaInvoiceItem.count({ where: { itemSubGroupId: data.id } }),
+    prisma.salesOrderItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.packingItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.salesDeliveryItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.salesReturnItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.salesBillEntryItems.count({ where: { itemSubGroupId: data.id } }),
+    prisma.rateQuotationItems.count({ where: { itemSubGroupId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

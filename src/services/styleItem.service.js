@@ -11,9 +11,25 @@ async function get(req) {
     include: {
       _count: {
         select: {
+          DeliveryChallanItems: true,
+          DeliveryInvoiceItems: true,
           poItems: true,
           inwardItems: true,
+          stocks: true,
+          purchaseReturnItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          orderItems: true,
           proformaInvoiceItems: true,
+          JobCardsOrderItem: true,
+          productionAllocations: true,
+          salesDeliveryItems: true,
+          JobCardsLabel: true,
+          SalesOrderItems: true,
+          PackingItems: true,
+          SalesReturnItems: true,
+          SalesBillEntryItems: true,
+          rateQuotationItems: true,
         },
       },
       SizeTemplate: {
@@ -37,30 +53,41 @@ async function get(req) {
     statusCode: 0,
     data: (data = data.map((color) => ({
       ...color,
-      childRecord:
-        color?._count.poItems +
-        color?._count.inwardItems +
-        color?._count.proformaInvoiceItems,
+      childRecord: Object.values(color?._count || {}).reduce((sum, count) => sum + count, 0),
     }))),
   };
 }
 
 async function getOne(id) {
-  const childRecordPo = await prisma.poItems.count({
-    where: { styleItemId: parseInt(id) },
-  });
-  const childRecordInward = await prisma.inwardItems.count({
-    where: { styleItemId: parseInt(id) },
-  });
-  const childRecordPI = await prisma.proformaInvoiceItem.count({
-    where: { styleItemId: parseInt(id) },
-  });
   const data = await prisma.styleItem.findUnique({
     where: {
       id: parseInt(id),
     },
     include: {
       Hsn: true,
+      _count: {
+        select: {
+          DeliveryChallanItems: true,
+          DeliveryInvoiceItems: true,
+          poItems: true,
+          inwardItems: true,
+          stocks: true,
+          purchaseReturnItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          orderItems: true,
+          proformaInvoiceItems: true,
+          JobCardsOrderItem: true,
+          productionAllocations: true,
+          salesDeliveryItems: true,
+          JobCardsLabel: true,
+          SalesOrderItems: true,
+          PackingItems: true,
+          SalesReturnItems: true,
+          SalesBillEntryItems: true,
+          rateQuotationItems: true,
+        },
+      },
     },
   });
   if (!data) return NoRecordFound("styleItem");
@@ -68,7 +95,7 @@ async function getOne(id) {
     statusCode: 0,
     data: {
       ...data,
-      ...{ childRecord: childRecordPo + childRecordInward + childRecordPI },
+      childRecord: Object.values(data?._count || {}).reduce((sum, count) => sum + count, 0),
     },
   };
 }

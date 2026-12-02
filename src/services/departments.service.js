@@ -15,7 +15,11 @@ async function get(req) {
         include: {
             _count: {
                 select: {
-                    doctor: true
+                    doctor: true,
+                    productionempPunch: true,
+                    machines: true,
+                    processes: true,
+                    takenMachines: true,
                 }
             }
         }
@@ -26,7 +30,7 @@ async function get(req) {
     return {
         statusCode: 0, data: data = data.map(order => ({
             ...order,
-            childRecord: order?._count.doctor > 0
+            childRecord: Object.values(order?._count || {}).reduce((sum, count) => sum + count, 0)
         })),
     };
 }
@@ -45,7 +49,11 @@ async function getmobile(req) {
         include: {
             _count: {
                 select: {
-                    doctor: true
+                    doctor: true,
+                    productionempPunch: true,
+                    machines: true,
+                    processes: true,
+                    takenMachines: true,
                 }
             }
         }
@@ -56,7 +64,7 @@ async function getmobile(req) {
     return {
         statusCode: 0, data: data = data.map(order => ({
             ...order,
-            childRecord: order?._count.doctor > 0
+            childRecord: Object.values(order?._count || {}).reduce((sum, count) => sum + count, 0)
         })),
     };
 }
@@ -64,13 +72,22 @@ async function getmobile(req) {
 
 
 async function getOne(id) {
-    const childRecord = await prisma.employee.count({ where: { departmentId: parseInt(id) } });
     const data = await prisma.department.findUnique({
         where: {
             id: parseInt(id)
         }
     })
     if (!data) return NoRecordFound("Department");
+
+    const counts = await Promise.all([
+        prisma.employee.count({ where: { departmentId: data.id } }),
+        prisma.productionempPunch.count({ where: { departmentid: data.id } }),
+        prisma.machine.count({ where: { departmentId: data.id } }),
+        prisma.process.count({ where: { departmentId: data.id } }),
+        prisma.takenmachines.count({ where: { departmentid: data.id } }),
+    ]);
+
+    const childRecord = counts.reduce((sum, count) => sum + count, 0);
     return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

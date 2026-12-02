@@ -55,7 +55,7 @@ import { useGetItemGroupMasterQuery } from "../../../redux/services/ItemGroupMas
 import { useGetItemSubGroupMasterQuery } from "../../../redux/services/ItemSubGroupService";
 import { useGetStyleMasterQuery } from "../../../redux/services/StyleMasterService.js";
 import { useGetSizeMasterQuery } from "../../../redux/services/SizemasterService.js";
-
+import { invalidateProformaModule } from "../../../redux/Dispatch/ProformaInvalidateTags.js";
 const EMPTY_ROW = {
   styleItemId: "",
   sizeId: "",
@@ -660,9 +660,9 @@ const ProformaInvoiceForm = ({
           },
         });
       }
-      dispatch(OrderEntryApi.util.invalidateTags(["orderEntry"]));
-      setReadOnly(true);
+      invalidateProformaModule();
       dispatchInvalidate();
+      setReadOnly(true);
 
       if (pendingAction === "new") {
         onNew();
@@ -1314,10 +1314,7 @@ const ProformaInvoiceForm = ({
                     ) : Object.keys(taxTotals).length > 0 ? (
                       <>
                         {Object.keys(taxTotals).map((type) => (
-                          <div
-                            key={type}
-                            className="flex items-center gap-1.5"
-                          >
+                          <div key={type} className="flex items-center gap-1.5">
                             <div className="flex justify-between w-[45px] text-slate-800 shrink-0">
                               <span>{type}</span>
                               <span>:</span>

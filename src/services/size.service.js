@@ -14,7 +14,28 @@ async function get(req) {
         select: {
           sizeTemplateLists: true,
           poItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          purchaseReturnItems: true,
           inwardItems: true,
+          stocks: true,
+          orderItems: true,
+          proformaInvoiceItems: true,
+          orderSizeBreakups: true,
+          jobCardFullBoardSize: true,
+          jobCardCuttingSize: true,
+          jobCardSizeDetails: true,
+          Machine: true,
+          jobCardLabelSize: true,
+          boardQualities: true,
+          salesSizeBreakups: true,
+          pisizeBreakups: true,
+          SalesOrderItems: true,
+          SaleOrderSizeBreakup: true,
+          PackingSizeBreakup: true,
+          SalesReturnSizeBreakup: true,
+          SalesBillEntryItems: true,
+          SaleBillEntrySizeBreakup: true,
         },
       },
     },
@@ -24,35 +45,55 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord:
-          item._count.sizeTemplateLists +
-          item._count.poItems +
-          item._count.inwardItems,
+        childRecord: Object.values(item._count || {}).reduce((sum, count) => sum + count, 0),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecordPo = await prisma.poItems.count({
-    where: {
-      sizeId: parseInt(id),
-    },
-  });
-  const childRecordInward = await prisma.inwardItems.count({
-    where: {
-      sizeId: parseInt(id),
-    },
-  });
   const data = await prisma.size.findUnique({
     where: {
       id: parseInt(id),
+    },
+    include: {
+      _count: {
+        select: {
+          sizeTemplateLists: true,
+          poItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          purchaseReturnItems: true,
+          inwardItems: true,
+          stocks: true,
+          orderItems: true,
+          proformaInvoiceItems: true,
+          orderSizeBreakups: true,
+          jobCardFullBoardSize: true,
+          jobCardCuttingSize: true,
+          jobCardSizeDetails: true,
+          Machine: true,
+          jobCardLabelSize: true,
+          boardQualities: true,
+          salesSizeBreakups: true,
+          pisizeBreakups: true,
+          SalesOrderItems: true,
+          SaleOrderSizeBreakup: true,
+          PackingSizeBreakup: true,
+          SalesReturnSizeBreakup: true,
+          SalesBillEntryItems: true,
+          SaleBillEntrySizeBreakup: true,
+        },
+      },
     },
   });
   if (!data) return NoRecordFound("size");
   return {
     statusCode: 0,
-    data: { ...data, ...{ childRecord: childRecordPo + childRecordInward } },
+    data: {
+      ...data,
+      childRecord: Object.values(data._count || {}).reduce((sum, count) => sum + count, 0),
+    },
   };
 }
 

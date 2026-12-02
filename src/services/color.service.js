@@ -11,8 +11,15 @@ async function get(req) {
     include: {
       _count: {
         select: {
+          DeliveryChallanItems: true,
+          DeliveryInvoiceItems: true,
           poItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          purchaseReturnItems: true,
           inwardItems: true,
+          stocks: true,
+          JobCards: true,
         },
       },
     },
@@ -21,27 +28,39 @@ async function get(req) {
     statusCode: 0,
     data: (data = data.map((color) => ({
       ...color,
-      childRecord: color?._count.poItems + color?._count.inwardItems,
+      childRecord: Object.values(color?._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     }))),
   };
 }
 
 async function getOne(id) {
-  const childRecordPo = await prisma.poItems.count({
-    where: { colorId: parseInt(id) },
-  });
-  const childRecordInward = await prisma.inwardItems.count({
-    where: { colorId: parseInt(id) },
-  });
   const data = await prisma.color.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("color");
+
+  const counts = await Promise.all([
+    prisma.deliveryChallanItems.count({ where: { colorId: data.id } }),
+    prisma.deliveryInvoiceItems.count({ where: { colorId: data.id } }),
+    prisma.poItems.count({ where: { colorId: data.id } }),
+    prisma.purchaseCancelItems.count({ where: { colorId: data.id } }),
+    prisma.purchaseBillEntryItems.count({ where: { colorId: data.id } }),
+    prisma.purchaseReturnItems.count({ where: { colorId: data.id } }),
+    prisma.inwardItems.count({ where: { colorId: data.id } }),
+    prisma.stock.count({ where: { colorId: data.id } }),
+    prisma.jobCard.count({ where: { colorId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
+
   return {
     statusCode: 0,
-    data: { ...data, ...{ childRecord: childRecordPo + childRecordInward } },
+    data: { ...data, ...{ childRecord } },
   };
 }
 

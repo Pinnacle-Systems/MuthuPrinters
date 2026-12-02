@@ -236,7 +236,10 @@ async function get(req) {
 
   return {
     statusCode: 0,
-    data: data,
+    data: data.map((item) => ({
+      ...item,
+      childRecord: 0,
+    })),
     nextDocId: newDocId,
     totalCount,
   };
@@ -461,6 +464,7 @@ async function getOne(id) {
     statusCode: 0,
     data: {
       ...data,
+      childRecord: 0,
       PackingItems: data.PackingItems.map((item) => ({
         ...item,
         styleBreakup: item.PackingStyleBreakup.map((size) => ({

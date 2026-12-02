@@ -33,12 +33,11 @@ async function getOne(id) {
     },
   });
   if (!data) return NoRecordFound("die");
-  const childRecord = 0;
-  //   await prisma.dieGroupList.count({
-  //     where: {
-  //       dieId: parseInt(id),
-  //     },
-  //   });
+  const childRecord = await prisma.jobCard.count({
+    where: {
+      dieId: data.id,
+    },
+  });
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 

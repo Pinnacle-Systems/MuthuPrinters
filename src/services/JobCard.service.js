@@ -90,9 +90,17 @@ async function get(req) {
       _count: {
         select: {
           productionAllocations: true,
-
+          JobCards: true,
+          productionOutwards: true,
+          productionInwards: true,
+          productionInwardDtls: true,
+          processBillDtls: true,
           productionempPunch: true,
           takenMachines: true,
+          reworkLogs: true,
+          reworkBatchTrackers: true,
+          IncomingQty: true,
+          Packing: true,
         },
       },
     },
@@ -179,10 +187,10 @@ async function get(req) {
     return {
       ...jobCard,
       approvalStatus: getApprovalStatus(log, !!log || shouldTrigger),
-      childRecord:
-        (jobCard._count?.productionAllocations || 0) +
-        (jobCard._count?.productionempPunch || 0) +
-        (jobCard._count?.takenMachines || 0),
+      childRecord: Object.values(jobCard._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     };
   });
 
@@ -1271,8 +1279,17 @@ async function getOne(id) {
       _count: {
         select: {
           productionAllocations: true,
+          JobCards: true,
+          productionOutwards: true,
+          productionInwards: true,
+          productionInwardDtls: true,
+          processBillDtls: true,
           productionempPunch: true,
           takenMachines: true,
+          reworkLogs: true,
+          reworkBatchTrackers: true,
+          IncomingQty: true,
+          Packing: true,
         },
       },
     },
@@ -1377,10 +1394,10 @@ async function getOne(id) {
       ...data,
       approvalStatus: getApprovalStatus(log, !!log || shouldTrigger),
       approvalLog: log,
-      childRecord:
-        (data._count?.productionAllocations || 0) +
-        (data._count?.productionempPunch || 0) +
-        (data._count?.takenMachines || 0),
+      childRecord: Object.values(data._count || {}).reduce(
+        (sum, count) => sum + count,
+        0,
+      ),
     },
   };
 }

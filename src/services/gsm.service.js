@@ -12,9 +12,23 @@ async function get(req) {
     include: {
       _count: {
         select: {
+          styles: true,
           styleItems: true,
           poItems: true,
           inwardItems: true,
+          purchaseReturnItems: true,
+          purchaseCancelItems: true,
+          purchaseBillEntryItems: true,
+          stocks: true,
+          orderItems: true,
+          proformaInvoiceItems: true,
+          boardQualities: true,
+          SalesOrderItems: true,
+          PackingItems: true,
+          jobCards: true,
+          SalesDeliveryItems: true,
+          SalesReturnItems: true,
+          SalesBillEntryItems: true,
         },
       },
     },
@@ -24,23 +38,44 @@ async function get(req) {
     data: data.map((item) => {
       return {
         ...item,
-        childRecord:
-          item._count.styleItems +
-          item._count.poItems +
-          item._count.inwardItems,
+        childRecord: Object.values(item._count || {}).reduce(
+          (sum, count) => sum + count,
+          0,
+        ),
       };
     }),
   };
 }
 
 async function getOne(id) {
-  const childRecord = 0;
   const data = await prisma.gsm.findUnique({
     where: {
       id: parseInt(id),
     },
   });
   if (!data) return NoRecordFound("gsm");
+
+  const counts = await Promise.all([
+    prisma.style.count({ where: { gsmId: data.id } }),
+    prisma.styleItem.count({ where: { gsmId: data.id } }),
+    prisma.poItems.count({ where: { gsmId: data.id } }),
+    prisma.inwardItems.count({ where: { gsmId: data.id } }),
+    prisma.purchaseReturnItems.count({ where: { gsmId: data.id } }),
+    prisma.purchaseCancelItems.count({ where: { gsmId: data.id } }),
+    prisma.purchaseBillEntryItems.count({ where: { gsmId: data.id } }),
+    prisma.stock.count({ where: { gsmId: data.id } }),
+    prisma.orderItems.count({ where: { gsmId: data.id } }),
+    prisma.proformaInvoiceItem.count({ where: { gsmId: data.id } }),
+    prisma.boardQuality.count({ where: { gsmId: data.id } }),
+    prisma.salesOrderItems.count({ where: { gsmId: data.id } }),
+    prisma.packingItems.count({ where: { gsmId: data.id } }),
+    prisma.jobCard.count({ where: { gsmId: data.id } }),
+    prisma.salesDeliveryItems.count({ where: { gsmId: data.id } }),
+    prisma.salesReturnItems.count({ where: { gsmId: data.id } }),
+    prisma.salesBillEntryItems.count({ where: { gsmId: data.id } }),
+  ]);
+
+  const childRecord = counts.reduce((sum, count) => sum + count, 0);
   return { statusCode: 0, data: { ...data, ...{ childRecord } } };
 }
 
